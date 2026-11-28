@@ -1,6 +1,6 @@
 ---
 title: Peak Systems
-description: 'I led the UX direction for PMM’s move beyond Grafana’s interface and helped build Peak UI, the design system that supported it.'
+description: 'How I led PMM’s move away from the Grafana interface and helped create Peak UI, Percona’s design system.'
 date: 2022–2026
 order: 1
 role: Senior Product Designer & Design Engineer
@@ -33,21 +33,27 @@ import Video from '../../components/Video.astro';
 
 ## At a glance
 
-**Problem:** PMM’s interface inherited Grafana’s navigation and constraints. Users struggled to distinguish the two products, PMM features were difficult to surface, and Grafana upgrades required weeks of reworking customizations.
+**Problem:** PMM used Grafana's interface, and it wasn't really suitable for our database experts. PMM features were hard to find in Grafana’s generic observability tooling, and every upgrade meant weeks of internal rework.
 
-**My role:** As the only designer, I proposed the product direction and worked across research, information architecture, interaction design, coded prototypes, component documentation, UX reviews and front-end fixes. I worked with one front-end engineer initially, and later three, who owned the software architecture and implementation of the tech stack.
+**My role:** As the only designer, I set the product direction, and I owned the research, information architecture, interaction design, prototypes (in Figma and code according to need), the documentation, UX reviews, and production code fixes.
 
-**The outcome:** PMM 3.6 shipped with its own interface for the first time. Grafana upgrade work fell from 2–3 weeks to 1–2 days. Two teams outside PMM built on this new foundation, bringing six preview apps into PMM 3.10.
+**Cross-collaboration:** I worked with engineers and product managers to lead discussions, set priorities, and advocate for users. I balanced design against engineering constraints, led reviews to secure buy-in for the UX changes, and worked very closely with the engineers responsible for the software architecture.
 
-## A monitoring product inside a dashboard tool
+**The outcome:** I suggested releasing PMM’s native UI as soon as possible, and it first appeared in PMM 3.6. Some specifics:
 
-PMM (Percona Monitoring and Management) helps DBAs (database administrators), SREs (site reliability engineers) and developers monitor databases and investigate problems.
+- Grafana upgrade work went from taking around 15–30 days to just 1–2 days.
+- Other Percona teams adopted the new design system and began extending PMM, releasing six new extensions as part of PMM 3.10.
+- In interviews, nearly all customers said the app felt more like a Percona product and was easier to use. But they also wanted the new design rolled out across the whole app as soon as possible, not just in individual parts of it or just for a few features.
 
-Grafana provided its dashboards, but PMM had grown to include query analytics, backups, inventory, advisors and other workflows. Its interface still exposed the structure of the underlying components, making PMM’s own capabilities harder to understand. It was not uncommon to find a customer surprised that feature X existed until we mentioned it directly.
+## Our product trapped inside another product
 
-That dependency also affected delivery. Every Grafana upgrade, often prompted by a security fix, meant rebuilding our customizations. The work took 2–3 weeks, and PMM’s experience remained tied to decisions made for Grafana’s users.
+PMM (Percona Monitoring and Management) is a tool that enables database and performance teams and individuals to monitor their systems and fleets of databases. It was built on top of Grafana for the UI, dashboards, alerts, and authentication management.
 
-We needed control over PMM’s navigation and interface while retaining the Grafana capabilities the product depended on.
+As PMM grew, the database monitoring-specific features became increasingly difficult to find in the rather generic observability interface that Grafana provides out of the box, and customers would often only discover Percona features when we specifically pointed them out in customer calls. That was a serious and urgent problem to tackle.
+
+The Grafana fork also made upgrades expensive for our team. Every update (whether it was a security fix, a Grafana UI improvement, or one of their own product or feature launches) meant we had to go back and rebuild, readjust the UI, and retest our customizations, which took 15 to 30 days to complete.
+
+We were very much in favor of taking ownership of PMM's navigation and interface to prioritize our users’ needs, while still using Grafana where it was vital, since it remained a useful part of PMM’s observability stack.
 
 <Gallery
   density={2}
@@ -71,16 +77,18 @@ We needed control over PMM’s navigation and interface while retaining the Graf
     },
   ]}
 >
-  Home page before and after PMM’s native interface, followed by Settings page before and after.
+  Home page before and after PMM's native interface (showing the custom navigation architecture), then the Settings page before and after (the simplified front-end was a massive improvement in terms of clarity and also fixed several bugs).
 </Gallery>
 
-## One product navigation across different components
+## Defending a unified product navigation system
 
-In 2024, I proposed “Reclaim PMM”: a native interface with Grafana contained underneath it, exposing its capabilities through APIs where possible.
+In 2024, I put forward the idea of 'Reclaim PMM': a native interface that could bring Grafana features to the foreground, in embedded windows, or via APIs behind our own native interface.
 
-There were two approaches. The engineering team initially favored making Grafana a separate app inside PMM because it looked faster to deliver. I argued for a shared navigation that exposed PMM’s features directly, regardless of which component rendered them.
+The team was considering splitting Grafana into its own app and keeping the waters separate, for the sake of back-end simplicity, but this was a narrow, creator-biased perspective that wasn’t geared toward the users.
 
-The distinction mattered to the user’s task. Finding alerting or dashboards should not require understanding which software component provides them.
+I believed users should have one place to go to access every PMM feature, regardless of which component was actually providing it from a back-end perspective.
+
+In six one-to-one interviews I did with experienced DBAs and SREs who were new to PMM, I heard a familiar pattern: the main problems were information overload — “too many widgets, too many boxes, too many numbers” — and the fatigue of switching contexts when, sometimes in panic, trying to find the root cause of a performance issue. This feedback reinforced the case for the single point of access I was advocating for.
 
 <Gallery
   scale={0.37}
@@ -95,46 +103,40 @@ The distinction mattered to the user’s task. Finding alerting or dashboards sh
     },
   ]}
 >
-  Two approaches: Grafana as a separate app with its own navigation, and the alternative, PMM’s features accessible through one shared navigation, regardless of the underlying component.
+  Two options: Grafana as a standalone app with its own navigation, or the PMM features available via a single point of access.
 </Gallery>
 
-Interviews with six senior DBAs and SREs who had never used PMM highlighted information overload (“too many widgets, too many boxes, too many numbers”) and fatigue from switching contexts, so I used those findings to argue for a more coherent experience across the product.
-
-I developed the direction into a clickable Figma prototype. It showed PMM’s own navigation opening dashboards, Query Analytics and Explore within the same interface, and helped secure leadership and stakeholder support.
+I built a clickable Figma prototype demonstrating this single point of access, showing dashboards, analytics, inventory, and alerts within PMM’s native navigation. It made the vision more tangible and helped us align with leadership and stakeholders, with whom we would frequently share these artifacts, to get their buy-in.
 
 <figure>
   <Video src={reclaimVideo} poster={reclaimPoster} />
-  <figcaption>The Reclaim PMM vision prototype in Figma: dashboards, Query Analytics and Explore within PMM’s own navigation. I used it to make the proposed direction concrete for leadership.</figcaption>
+  <figcaption>Reclaim PMM vision prototype in Figma.</figcaption>
 </figure>
 
-## Build the foundation through real releases
+## Design+Code the design system and PMM UI
 
-Peak UI began as a Figma library supporting the vision and prototypes. It later became a [React design system](https://github.com/percona/peak-ui), developed with the front-end engineers and used in PMM and other internal Percona products.
+Peak UI design system began as a Figma library and soon after grew into a [React design system](https://github.com/percona/peak-ui) built by Percona’s front-end engineers at first, to shape its architecture. I then contributed to the foundations, components, and documentation in parallel with the continuous production of new PMM screens, flows, and experiences.
 
-We introduced that foundation incrementally:
+We introduced Peak UI incrementally:
 
-- PMM 3.0 (January 2025): the server and client update experience became the first PMM workflow built on Peak UI.
-- PMM 3.6: PMM’s native interface and navigation shipped.
-- PMM 3.8: Settings was rebuilt as a native Peak UI page.
-
-The update workflow gave the components and architecture a production use before the wider interface depended on them. Users could update the PMM server, then identify which clients — the software installed alongside databases — still needed updating.
+- PMM 3.0 (January 2025): the server and client update experience flows were the first PMM experiences built on Peak UI. This was the first test for the design system and a way to introduce a new dependency into a very complex app that had to be maintained and tested in QA pipelines.
+- PMM 3.6: PMM's native interface and navigation shipped with Grafana dashboards appearing framed, along with the Help Center as a new native page, replacing the various bits of help we'd previously had scattered throughout Grafana.
+- PMM 3.8: The PMM settings were AI-redesigned right in the code as a native Peak UI page as well.
 
 <figure>
   <Video src={updatesVideo} poster={updatesPoster} />
-  <figcaption>The first PMM workflow built on Peak UI, shipped in January 2025 with PMM 3.0: update the server, then help the user identify which clients still need updating.</figcaption>
+  <figcaption>The first Peak UI workflow shipped in PMM 3.0 (January 2025): update the server, then identify which clients still need updating.</figcaption>
 </figure>
 
-For the native navigation, I shared prototypes and gathered critique asynchronously, giving people space to question the direction. Alongside the engineers, I worked through interaction details and front-end fixes covering behavior, animation, alignment and accessibility.
+For the native navigation in PMM, we shared prototypes early on to gather feedback and improve them. And similarly to Peak UI, I worked with engineers to build the ground code first, and then I focused hands-on on refining interactions, fixing behaviors, improving animations, matching the vision designs, and making it more accessible overall.
 
-We also brought the Settings page (shown above) and a consolidated Help Center page into the native interface, replacing help content scattered across Grafana customizations.
+## Keep design intent in code
 
-## Keep design intent available in code
+As Peak UI grew, I documented our design intent and the rationale behind component behaviors and mechanics in [Storybook](https://percona.github.io/peak-ui/) so teams and AI agents could all use it in development from the get-go with minimal drift from the original designs.
 
-As Peak UI grew, I kept design intent in [Storybook](https://percona.github.io/peak-ui/) and the component documentation so teams could use it during implementation.
+As an example, the Empty State docs specify exactly what a title should say, what the description should say, how to indicate there's nothing there, and when to pick a particular size, all alongside the rest of the component properties needed to implement it properly. Each component also had a maturity tag: Stable, Beta, To Review, and Deprecated.
 
-For example, the Empty State documentation explains what a title should communicate, how the description should explain the absence of content, and when to use each size. Those decisions sit alongside the component’s props and examples.
-
-Components also carry maturity tags: Stable, Beta, To review and Deprecated. These make their readiness visible to teams choosing what to build on.
+All in all, these cues were built in to make it very clear to any team or AI agent looking at the component how mature it was and how to use it the proper way to deliver a consistent user interface.
 
 <Gallery
   density={2}
@@ -154,32 +156,32 @@ Components also carry maturity tags: Stable, Beta, To review and Deprecated. The
     },
   ]}
 >
-  First, component maturity tags; then Empty State guidance; and finally Navigation Flyout documentation. Usage rules sit alongside component APIs to guide implementation.
+  Storybook: component maturity, Empty State guidance, and Flyout documentation.
 </Gallery>
 
-This was part of my contribution between design and engineering: making interaction and content decisions available where implementation happened, then reviewing and fixing details as the product developed.
+This was a key part of how I bridged the gap between design and engineering. It made design intent crystal clear and accessible to developers and AI agents right at the point of implementation, in the repository’s code.
 
-## Other teams built on the foundation
+By also collecting feedback from the teams consuming the design system, I kept it current by reviewing and updating the details as the product and design system changed, and as benchmarks identified areas that needed attention to fix drifting errors or improve how the documentation could self-update and avoid going stale.
 
-The internal Services team had developed a tooling framework using Peak UI. The native interface gave that work a faster lane into PMM, where it was branded as Extensions and contributed two preview apps in PMM 3.10. The MongoDB team contributed four more.
+## Empowering other teams to contribute
 
-This was a concrete sign of adoption: two additional teams could build applications inside the product using the shared foundation, with the plasticity to deliver their software through UI.
+When internal teams wanted to build their own tools, I encouraged them to use Peak UI to get a modern interface running quickly, test ideas, and decide what to do next. I shared the documentation, helped teams get started, and checked in occasionally to make sure the system stayed visible, accessible, and easy to use.
 
-My work extended to reviewing those experiences. For Operations for MongoDB, I reviewed every screen and deliberately broke a running replica set to inspect the failure states. I then documented the critical UX issues for the team to address before release.
+For example, the Percona Services team built an extensibility tooling framework using Peak UI, based on my advice, making development and editing faster and integration with PMM much easier. Soon after, we adapted it into PMM, called it Extensions, and shipped two of their tools as extensions in PMM 3.10.
 
-## The platform grew, but the navigation needed another step
+The MongoDB team then contributed four more extensions. I reviewed their Operations for MongoDB screens one by one, examined the software internals to identify potential failure points, and documented and prioritized UX issues by user impact before sharing them with the team for pre-release fixes.
 
-The first native interface retained much of the pre-existing information architecture to avoid disorienting users or making them relearn it. By PMM 3.10, the growing list of apps exposed its limits: it couldn’t scale.
+This shows how the shared foundation let two teams build apps with more confidence and create workflows for their own use, for customers, and for the open-source community to use, be inspired, and contribute, generating a true ecosystem that could elevate PMM to new heights.
 
-Feedback highlighted two problems: the collapsed sidebar had lost its flyout submenus, and the navigation was filling with items that were irrelevant to some users, while still being relevant to others.
+## The platform outgrew the navigation
 
-The next challenge was organizing a broader product around the work people needed to do.
+The initial native interface kept most of the existing information architecture to avoid forcing users to relearn PMM. But by PMM 3.10, the growing number of apps outgrew the navigation’s initial simplicity. Customer feedback highlighted two problems: the collapsed sidebar lacked flyout submenus, making it harder to use on small screens, and the crowded navigation included items irrelevant to many users.
 
-I proposed a flat sidebar with a hub page for each database technology and an overview page showing the current state of the environment, with drill-down paths into metrics and logs. Here, the past interviews, customer discussions and support cases that informed our four documented personas — DBA, SRE, application developer and engineering manager — came in handy to check the architecture against different needs.
+I proposed a flatter sidebar, database technology hub pages, and an overview page for environment health, key metrics, and logs. Interviews, customer conversations, and support cases informed the four personas (DBA, SRE, application developer, and engineering manager) and helped me design a new information architecture for the navigation for both frequent and occasional users.
 
-## Test the structure and expose the weak points
+## Test the information architecture
 
-I tested the proposed architecture with 17 people using [a tree-testing tool I built](https://github.com/freenandes/tree-test). Four of six tasks met the success and directness criteria I had set beforehand.
+I tested the new architecture with 17 people using [a tree-testing tool I built just for this case](https://github.com/freenandes/tree-test). Four out of six tasks were successful, as seen and explained below.
 
 <Gallery
   images={[
@@ -193,20 +195,25 @@ I tested the proposed architecture with 17 people using [a tree-testing tool I b
     },
   ]}
 >
-  Left: six navigation tasks exposed weak paths to server setup and support diagnostics. Right: 15 of 17 participants expected a technology to open a summary page.
+  The scorecard shows results across six navigation tasks; 15 of 17 participants expected a summary when selecting a technology.
 </Gallery>
 
-The test also exposed two weak points. Adding a monitored server was difficult to locate within the distinction between Nodes and Services. Finding a diagnostics bundle for Percona Support performed particularly poorly under Apps.
+The test also exposed two weak points. Adding a monitored server action was difficult to locate within the natural separation we had between Nodes and Services. Finding a diagnostics bundle for Percona Support performed particularly poorly under the Apps section.
 
-Those results identified placements that needed revision. Separately, 15 of 17 participants expected clicking a database technology to open a summary page, supporting the direction of technology hubs.
+In another question, a great insight we gathered was that people formed a clear expectation for the technology-hub concept: it should be a summary page that could guide them to relevant monitoring and management tools, dashboards, and resources.
 
-The test gave us evidence about the proposed structure and specific problems to address before implementation.
+## Iterate and deliver directly in code
 
-## Turn the proposal into smaller deliveries
+The tree testing happened while the sidebar redesign was already being released. To save engineering time, we shipped it first, and so I used that interval between releases to prepare for the next ones.
 
-The tree test took place while the sidebar was already shipping. To save engineering time, the team released it with the existing information architecture.
+I rebuilt the navigation as a working prototype myself, learning and following all front-end patterns and making use of the Peak UI guardrails I added before (while continuously refining them). And then I split the implementation into small pull requests for a gradual release, avoiding a complete separate handoff to front-end developers.
 
-I worked within that decision and split my coded navigation prototype into smaller PRs for future releases. The work covered favorite dashboards and apps, flyout submenus, CMD+K search across PMM, and a technology hub template.
+This development addressed users’ pain points with four features:
+
+- A new action to pin favorite dashboards and extensions at the top of the sidebar, as a way to affix the most-used features.
+- Flyout submenus to preview submenus while keeping the sidebar collapsed. Useful on small screens or for users who prefer a cleaner interface.
+- CMD+K search to quickly access features without navigating endless nested menus or more hidden features.
+- A Technology Hub MVP to test how users go through their analysis journey and for us to identify the best patterns to use later on.
 
 <Gallery
   density={2}
@@ -226,20 +233,18 @@ I worked within that decision and split my coded navigation prototype into small
     },
   ]}
 >
-  Navigation 2.0 prototype: first, CMD+K search; then flyout submenus in the collapsed sidebar; and finally a MongoDB hub highlighting issues that need attention.
+  PMM navigation 2.0 prototype: CMD+K search, flyout submenus in the collapsed sidebar, and the Technology Hub page MVP.
 </Gallery>
-
-This second phase allowed us to produce a tested architecture, a functional prototype and smaller implementation proposals.
 
 <figure>
   <Video src={navVideo} poster={navPoster} />
-  <figcaption>The shipped sidebar (left) beside my coded navigation 2.0 prototype (right), demonstrating proposed interactions including favorites, flyout submenus and CMD+K search across PMM.</figcaption>
+  <figcaption>The comparison shows the original sidebar beside Navigation 2.0’s favorites, flyouts, CMD+K search, and Technology Hub.</figcaption>
 </figure>
 
 ## Looking back
 
-I would build the shared foundation early again. Peak UI supported the move to a native interface and gave two other teams a way to build inside PMM.
+The bigger point I can make here is that getting a shared design foundation early massively speeds up the move to a native interface, enables domain experts to be excited about it and be much more effective at contributing, and allows the software product to scale up.
 
-I would change when I tested the next information architecture. The evidence arrived while the sidebar was already shipping, limiting its influence on that release. Next time, I would test the structure alongside the first prototypes, while there was still room to change the delivery scope.
+On the other side, the inevitable delay in user testing really drove home how important it is and how we need to be doing user testing at all stages of the process, even if the development rhythm doesn't allow us to. Doing iterative, parallel testing (and particularly automated testing) can actually provide a wealth of useful insights at the right time to inform decisions at various points in the process, and that's something I'd like to do more of.
 
-I would also make navigation growth an explicit part of the initial scope: how new apps enter the product, who needs to see them, and when they belong within an existing workflow or hub.
+Also, advocating for product growth through modern front-end architectures reveals a key strategic lesson: leveraging contemporary technologies, such as generative AI, enables teams to respond rapidly to user needs, particularly designers to code better experiences and developers to code better design, and pushes for a reduction in the dependency on third-party tools that may impede long-term innovation. 

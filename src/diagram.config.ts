@@ -108,9 +108,9 @@ export const diagramNodes: DiagramEntry[] = [
     kind: 'project',
     shape: 'triangle',
     tagline:
-      "The systems case. Giving PMM its own interface and a foundation for new apps.",
+      "The systems case: giving PMM its own UI and a foundation for extensions.",
     lines: [
-      "I designed a native interface for Percona’s database monitoring platform and helped build Peak UI design system. Grafana upgrade work fell from weeks to days, and two more teams felt empowered to ship six extensions due to it.",
+      "I designed the native PMM UI and helped build Peak UI DS. As a result, upgrade rework dropped from 30 days to 1–2, and two teams shipped 6 extensions.",
     ],
     preview:
       'PMM’s Updates page while an update runs: step 1 of 2, updating PMM Server to 3.0.2, with its progress bar and a Cancel Update link.',

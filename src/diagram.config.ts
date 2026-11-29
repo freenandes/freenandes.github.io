@@ -135,9 +135,9 @@ export const diagramNodes: DiagramEntry[] = [
     kind: 'project',
     shape: 'triangle',
     tagline:
-      'The scale case. One destination template, 100,000 generated pages.',
+      'The scale case: one destination template, 100,000 generated pages.',
     lines: [
-      'I designed the template and generation rules, supported by the design system. 1st launch covered 175 destinations in Portugal and Spain bringing 4× of organic traffic growth.',
+      'I built the template, generation rules, and design system for the first launch, with 175 master destinations across Portugal and Spain, delivering 4x organic traffic growth.',
     ],
     preview:
       'The All destinations homepage on stay.tui.com: a hero of four destinations, with Santorini opened wide beside Venice, Dubrovnik and Moscow, a search for destinations, dates and guests, and Featured destinations below.',

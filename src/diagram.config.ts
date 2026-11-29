@@ -121,9 +121,9 @@ export const diagramNodes: DiagramEntry[] = [
     id: 'reading-the-terrain-at-percona',
     kind: 'project',
     shape: 'triangle',
-    tagline: 'The fluency case. Turning database expertise into a live investigation workflow.',
+    tagline: 'The fluency case: build workflows from domain expertise.',
     lines: [
-      'I worked with database experts and enterprise customers to design Real-time Analytics for PMM, from choosing services to inspecting live operations.',
+      'I worked with database experts and enterprise customers to build a real-time query analysis tool that made monitoring live operations a breeze.',
     ],
     preview:
       'Query Analytics on its Real-Time tab, watching the mc-global-analytics cluster: the live queries running right now, each with its service, elapsed time and state, such as Sorting result, Running, Waiting or Blocked, with fetching paused beside controls to resume it or stop the agents.',

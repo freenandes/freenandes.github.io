@@ -1,6 +1,6 @@
 ---
-title: '100,000 Pages High'
-description: 'I designed the destination template and generation rules for PageBuilder, an experiment in growing TUI’s organic discovery. Its PoC generated 100,000 pages; the first launch covered 175 destinations in Portugal and Spain.'
+title: '100,000 pages high'
+description: 'How I designed the destination template and generation rules for PageBuilder, an experiment in growing TUI's organic discovery. The PoC generated 100k pages. The first launch was 175 master destinations in Portugal and Spain.'
 date: 2019–2021
 order: 3
 role: Senior Product Designer
@@ -32,11 +32,13 @@ import Video from '../../components/Video.astro';
 
 ## At a glance
 
-**The problem:** The existing website relied heavily on metasearch, a channel associated with some of our lowest margins. We needed a way to reach people while they were discovering destinations and planning a trip.
+**The problem:** The existing website relied heavily on metasearch, a channel associated with some of our lowest business margins, and fell short for the typical leisure-type traveler persona. We needed a way to reach people organically as they searched for destinations and planned their trip.
 
-**My role:** I designed the destination template, generation rules and interface, helped create the Tagus design system, and reviewed the front-end implementation of the booking journey. I worked with the head of e-commerce and colleagues across SEO, product, data and engineering.
+**My role:** I designed the destination template to provide the structure for the pages, and defined the interface and its different combinations that could dynamically shift for personalization. I also helped create the Tagus design system for overall consistency of the e-commerce platform, end-to-end, from the inspirational path, through to checkout and account creation, and across to the back-office and other collateral interfaces to support the full operational side of it. 
 
-**The outcome:** The team demonstrated generation at scale and launched in Portugal and Spain. Our analytics team reported more than 4× organic traffic growth in those markets and reduced dependence on metasearch. Expansion to five markets remained the wider plan.
+**Cross-collaboration:** I frequently worked with the head of e-commerce and the rest of the team on vision prototypes to get stakeholder buy-in, with many iteration sessions. I'd work with the Data and SEO folks to refine the designs based on data and the limitations of search engine accessibility. I'd also work very closely with the engineers to map out and model all the data and assets that we had available to us, managing several trade-offs between having no data at all, having to merge data from multiple sources, or having to generate derivatives via machine learning to feed into various iterations of the page designs depending on what we had.
+
+**The outcome:** The first batch of pages went live in the Portugal and Spain markets. The Data team reported over 4x organic traffic growth and an immediate drop in metasearch. The team had now demonstrated to stakeholders that scaling up was both possible and effective, which led to the expansion into 3 further markets/countries.
 
 <Gallery
   density={2}
@@ -52,16 +54,16 @@ import Video from '../../components/Video.astro';
     },
   ]}
 >
-  The Madrid destination page live in Spain: an introduction to the city, followed by hotel options and their locations on a map.
+  The Madrid destination page live in Spain: an intro to the city, followed by the hotels and their locations on a map.
 </Gallery>
 
-## Reach travelers before they compare prices
+## Reach travelers while they were planning
 
-A new TUI e-commerce website was already in development, but its acquisition strategy still depended heavily on metasearch. That concentrated how people reached us and left limited room to compete on the travel experience itself.
+A new TUI e-commerce site (from checkout through to back-office) was already in the pipeline. However, the acquisition strategy on the existing site still relied heavily on metasearch. That meant we were targeting the wrong market (effectively excluding leisure) and were left with a very low-margin business that was essentially a risky proposition and not economically viable.
 
-Competitors attracted organic visitors through destination pages: places to explore, accommodation to consider and things to do.
+From the competitor analysis we led, we found that they often attracted organic visitors through destination pages. These pages were rich with information about the place and its culture, filled with useful tips for the best experience, and mixed with relevant accommodation offers that weren’t just focused on the lowest price but also on the most comfortable options for all sorts of travelers.
 
-Our hypothesis was that useful destination content could bring people into TUI earlier in their planning, then connect that interest to a bookable stay. PageBuilder would let us explore that approach across many places without designing every page separately.
+Our hypothesis for this project, which we called PageBuilder, was that by generating that type of content and destination pages ourselves, we could rank higher in search engines and bring people into TUI earlier in their trip planning.
 
 <Gallery
   narrow
@@ -73,29 +75,31 @@ Our hypothesis was that useful destination content could bring people into TUI e
     },
   ]}
 >
-  Workshop context flow: possible entry points into destination discovery and the paths from the All destinations homepage toward booking and checkout.
+  Workshop context flow: the possible entry points into destination discovery and the paths from the All Destinations homepage to booking and checkout.
 </Gallery>
 
-## Design the page and the system behind it
+## Design the template and the system
 
-I worked on two connected parts: the destination experience a traveler would see, and the rules used to populate that experience for different places.
+I worked on two interlocking bits: the destination experience that the traveler would see, and the rules that were used to populate that experience for different destinations. PageBuilder took the geographic data, place data, imagery, and TUI offers and combined them through a common template. The objective was to get a repeatable structure with the right content for each destination.
 
-PageBuilder combined geographic data, place information, imagery and TUI offers through a shared template. The aim was a repeatable structure with content specific to each destination.
+Having gone through many iterations of looking at the content we could actually get our hands on (with the data experts, the ML people, and the backend engineers) and having identified the various problems with getting consistent data and the rather frequent gaps in the large data lakes, we came up with a strategic backend combination that would guarantee us the minimum and answer, with consistently reliable content, a couple of questions for a template page:
 
-The first version needed to answer four questions:
-
-- What does this place look like?
+- What does the place look like?
 - Where is it?
 - Where could I stay?
 - What could I visit?
 
-That gave us a practical scope for the page. It also connected content generation to a customer journey: discovering a place, considering accommodation and moving toward a reservation.
+The whole discussion around content quality and reliability enabled us to deliver a proper traveler experience (find a place, find out about it, compare options, book a room). That in itself gave us the scope and automatically defined the front-end patterns I could actually use.
 
-## Explore the larger experience, then define the first release
+## Research, envision, and work out the difficulties
 
-We benchmarked travel platforms and adapted established e-commerce research databases to the travel and booking context. We tested wireframes with users, reviewed interaction heatmaps and critiqued designs together as a team.
+We benchmarked a number of the travel platforms and took the well-established e-commerce research databases that were around at the time and adapted them to the travel context. I also had some random users/travelers come into our offices, reviewed interaction heatmaps, and critiqued the design and results together as a team.
 
-The wider vision included weather, bookable activities, branded hotel experiences and richer destination content. Prototypes helped us explore how these ideas could fit into one travel experience.
+The biggest takeaways were that we needed to focus on high-quality imagery and clear communication patterns on the page. The pages full of information were rejected, and the absence of imagery meant the eye didn't go to the offers, as the heatmaps demonstrated. The conclusion was that we needed to invest in image sourcing so we could use very high-quality images and bright colors, and look at ways to incorporate white space into the composition to draw the eye to the content and the offers.
+
+We started with an ambitious vision informed by traveler conversations: weather, activities, branded hotels, flights, and richer destination content. Because our data lakes were patchy, we also explored pipelines to bring in better content and assets over time.
+
+My prototypes tested how these ideas could fit into one travel experience and gave stakeholders a shared direction. We then pared that vision back to what the available data and systems could support for launch.
 
 <Gallery
   narrow
@@ -111,7 +115,7 @@ The wider vision included weather, bookable activities, branded hotel experience
     },
   ]}
 >
-  Sketches and printed designs used in team critique sessions to discuss the destination experience and develop the initial concepts.
+  Sketches and printed designs used in the team critique sessions to look at the destination experience and to develop the initial concepts.
 </Gallery>
 
 <Gallery
@@ -131,9 +135,9 @@ The wider vision included weather, bookable activities, branded hotel experience
   Vision designs for the stay.tui.com homepage and a TUI Blue brand page, exploring a broader discovery experience around destinations and accommodation.
 </Gallery>
 
-Implementation exposed constraints in the available data and underlying systems. We iterated through coded prototypes and reduced the first release to the information we could support well: the place, its location, accommodation and nearby attractions.
+Implementation exposed how fragile and incomplete the underlying data sources were, so we iterated on designs and coded prototypes and limited the first release to content we could reliably render. Pages had to remain coherent when a destination lacked information: sections could disappear, while accommodation offers could expand to fill the space.
 
-Some ideas required new back-end capabilities; others remained part of the longer-term vision. The work became more concrete as designers and engineers worked together on what the first version could deliver.
+Hotel and room images came from varied sources, so we designed fallback cards for missing images and used machine learning to upsample images and improve their color. These constraints helped the cross-functional team define what we could deliver.
 
 <Gallery
   density={2}
@@ -152,15 +156,13 @@ Some ideas required new back-end capabilities; others remained part of the longe
   Template designs scoped for the first release: the All destinations homepage and the Madrid destination page, with accommodation shown alongside its location.
 </Gallery>
 
-## Keep discovery and booking connected with Tagus
+## Discovery and delivery connected by the system
 
-We developed the Tagus design system alongside the page designs. It provided shared components and guidance for the destination pages and the booking journey.
+We developed the Tagus design system in parallel with the page designs. It provided us with shared components as we were building them on the fly. It also helped guide the rest of the team on how to implement them piece by piece, while we carried on with exploratory work and the various backend constraints we were facing.
 
-I helped define and document the system for designers and developers, including how components moved from draft designs toward reusable implementations.
+I led the definition and documentation of the design system with the assistance of other designers and engineers. We defined the processes, rules, and guidance on how to use, apply and reuse tokens and components.
 
-This shared foundation also supported collaboration with an external team responsible for checkout. I reviewed the front-end implementation to keep the booking experience aligned with the design.
-
-Tagus gave us a way to carry the same interaction patterns through discovery, accommodation selection and reservation, while preparing the product for more markets.
+This common ground also enabled us to work with an external team on implementing the checkout components. For that, we had a series of syncs to review the implementation and ensure the booking experience stayed in line with the design team's intent.
 
 <Gallery
   density={2}
@@ -185,20 +187,18 @@ Tagus gave us a way to carry the same interaction patterns through discovery, ac
 
 <figure class="inset" style="--inset-max: 28rem">
   <Video src={hotelPageVideo} poster={hotelPagePoster} controlslist="nofullscreen" />
-  <figcaption>Mobile hotel-page vision prototype: opening the menu and reservation summary, then reviewing dates, guests and rooms before payment.</figcaption>
+  <figcaption>Mobile hotel page vision prototype: open the menu and the reservation summary, then go through the dates, guests, and rooms before payment.</figcaption>
 </figure>
 
-## Generate at scale, launch in two markets
+## A framework with the ability to scale
 
-The proof of concept generated 100,000 pages. That demonstrated the team’s ability to produce pages from the shared template and data, rather than assemble them individually.
+Our proof of concept generated 100k destination pages. It showed that we could in fact produce pages from the shared design template and rules system, combined with the data we had available. It was a pretty good demonstration of the team's ability to get on and solve problems in a real startup kind of way despite all the constraints we were working under.
 
-The initial launch covered 175 destinations in Portugal and Spain, with a complete path into booking and payment.
+The initial launch included 175 main destinations (with lots of sub-destinations underneath them, up to 100k pages) in Portugal and Spain, and had a fully working connection to the booking and payment flows, as well as user account management. The broader plan was to go to five markets, so we also wanted to expand into Brazil, Italy, and Greece.
 
-The wider plan covered five markets: Portugal, Spain, Brazil, Italy and Greece.
+The launch involved experiments with content order, session recordings, and a feedback chatbot to learn from people actually using the pages. The aim was to extract learnings that would allow us to iterate and refine the designs to increase conversion.
 
-PageBuilder also had a back office for configuring markets and pages. This made the work an operational product as well as a customer-facing template.
-
-The rollout included experiments with content order, session recordings and a feedback chatbot to keep learning from people using the pages.
+PageBuilder also had a back-office for configuring and activating markets, pages, and content sources. This made the work an operational product as well as a customer-facing template, providing further insight into the business side of things and enabling delegation to other TUI regions.
 
 <Gallery
   density={2}
@@ -218,18 +218,16 @@ The rollout included experiments with content order, session recordings and a fe
     },
   ]}
 >
-  The PageBuilder back office: market status, setup for a new market and page configuration, shown here for search results in Spain.
+  The PageBuilder back office: market status, setup for a new market, and page configuration, shown here for search results in Spain.
 </Gallery>
 
-## What the launch showed
+## The results
 
-Our analytics team reported organic traffic growing more than 4× in Portugal and Spain, alongside reduced dependence on metasearch.
+Our analytics team reported organic traffic up more than 4x in Portugal and Spain, less reliance on metasearch, and a general increase in bookings from TUI's ideal traveler profile.
 
-The project also left reusable capabilities: a geographic data lake, content-generation tooling and cleaner schemas for the legacy back ends. Those were team outcomes that supported the page-generation work.
+The team also created internal value by building a complete geographic data lake, content-generation and refinement tooling, and cleaner schemas to adapt to legacy back-ends. This was the right cue to present our approach to colleagues in the Nordics, the UK, and Germany to discuss wider adoption across TUI Group.
 
-We presented the approach to colleagues in the Nordics, the UK and Germany to discuss wider adoption across TUI Group.
-
-The broader vision went beyond accommodation, exploring flights and activities within a shared navigation and design language. That remained an ambition for expansion; a change in leadership brought different priorities before we could continue.
+And finally, our wider vision as a team went beyond accommodation. We also looked at flights and activities/experiences booking sites, using the same shared navigation and design language provided by the Tagus design system.
 
 <Gallery
   density={2}
@@ -245,15 +243,13 @@ The broader vision went beyond accommodation, exploring flights and activities w
     },
   ]}
 >
-  Vision concepts for flights and activities, extending the shared design language beyond stays. These illustrate the proposed direction for a broader TUI experience.
+  Vision concepts for flights and activities, taking the shared design language further beyond the stays. These concepts illustrate the direction we were proposing for a wider TUI experience.
 </Gallery>
 
 ## Looking back
 
-I would keep the combination of a reusable page framework and a concrete customer journey. Designing the template, generation rules and booking experience together gave the experiment a path from discovery to purchase that could be reused in other products.
+Working with large volumes of content is always unpredictable, but it’s important to work backward from a vision and pursue the best content. It’s our job to defend the user’s perspective and desires if we want to stay ahead of the competition. It’s our job as designers to be bold and to be innovative and to help deliver a team vision that we can all see and that we can all aim for.
 
-I would involve engineers earlier, as we did with the few who sat at the desks opposite ours, while the concepts were still taking shape. Working side by side helped us understand the data and delivery constraints and make progress on the first release.
+That's also a good recipe for falling flat if we don't have the sensitivity to look both ways. We were wise enough to look at the data lakes, foresee the problems, and identify the gaps. And because of that, we didn’t work for the constraints. Instead, we built a flexible system that could deliver both high-quality and low-quality content with the same standards of usability, accessibility, and attractiveness.
 
-I would also agree on the content and data requirements earlier, so each generated page had a clearer standard for usefulness.
-
-For a similar project, I would define acquisition and booking measures together from the start: not only whether more people arrived, but whether the pages helped them find a suitable stay and complete a reservation.
+This was in 2019, before the now popular LLM generators. We could argue that designing was cheap back then; at least for us, it was. As long as we had problems surfacing, we designed around them many, many times, and I would keep that attitude to this day. Now that design and code are cheap (which doesn’t mean “ready to be shipped”), we can generate and iterate until we have a smarter product that just works and has just the right potential to convert.

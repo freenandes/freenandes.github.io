@@ -20,13 +20,13 @@ languages:
 headline: "Product Designer & Design Engineer"
 
 summary: |
-  I design interfaces for complex technical software: observability, databases, and developer tools. I know this world's terminology and workflows, and I understand the people who rely on these tools every day: DBAs, SREs, and software developers. That understanding is what lets me help teams decide what's worth building, not just how it should look.
+  I help product teams ship interfaces that technical people like developers, DBAs, SREs, and more actually use. I design and code developer tools, observability platforms, and databases, bridging research, design systems, and front-end engineering to align teams on what's strategically worth building. With nearly 20 years of creative problem-solving in design and 10 years working in tech, I've built and led design systems that scale, turned prototypes into shipped features, and mentored cross-functional teams at companies like Percona, FARFETCH, and TUI Group, working across departments to meet business needs.
 
   How I work:
   
-  - Research first. Understanding real users and workflows is crucial. From diagrams to high-fidelity coded prototypes, I use whatever it takes to align teams and leadership on what to build.
-  - Reviews that unblock teams. When teams ship fast, I turn UX findings into clear, actionable notes that anyone can pick up, so UX improvements can meet the deadline with ease and still ship with the necessary quality.
-  - Design systems in code. I work directly in front-end codebases, so design and engineering share the same source and the same intent.
+  - Research-led. I talk with users, understand their pains and needs, and bring the team together using methods from workflow mapping to coded prototypes to align on real user needs and what to build.
+  - Practical UX analysis and reviews. I turn findings into clear, actionable prompts that teams can ship without losing sight of quality.
+  - Design systems in code. I work in front-end codebases to keep design intent connected to implementation.
 
 # A job, here or in earlierWork, can end with `caseStudies` (file names from
 # src/content/projects/, without .mdx) and `images` (`src`, a path from this
@@ -37,9 +37,9 @@ experience:
     period: August 2022 — October 2026
     summary: Percona builds open-source database software and services, including PMM (Percona Monitoring and Management), a monitoring and observability platform for MySQL, PostgreSQL, MongoDB, Redis, and more.
     points:
-      - Led the design of a native UI for PMM. Made the case for a features-first navigation instead of keeping Grafana as a single embedded app, brought the team along, and saw it ship in PMM 3.6. The new UI freed PMM from heavy third-party dependencies, reducing technical debt and unblocking custom features.
-      - Created high-fidelity vision prototypes grounded in user research with DBAs, SREs and developers to resolve core workflow issues, securing executive buy-in and driving product adoption.
-      - Built and managed Peak UI, the front-end component and style foundation that streamlined development and enabled extensibility across Percona products.
+      - Led the design of PMM's native UI, advocating for features-first navigation over Grafana's embedded interface. Shipped in PMM 3.6, the redesign eliminated heavy third-party dependencies and unblocked custom feature development for DBAs and SREs.
+      - Built high-fidelity prototypes from research with DBAs, SREs, and developers to resolve core workflow issues, securing executive buy-in and driving product adoption.
+      - Built high-fidelity coded prototypes from research with DBAs, SREs, and developers to resolve core workflow issues, securing executive buy-in and driving product adoption.
       - Audited the user journey to PMM adoption, identified documentation as a key gap, and redesigned and coded modular templates across 10+ documentation sites, improving readability and simplifying content creation.
       - Mentored designers and engineers on design system patterns, design critique, and research methods.
     caseStudies:
@@ -51,9 +51,9 @@ experience:
     period: June 2021 — July 2022
     summary: FARFETCH is a global marketplace for luxury fashion. I worked on catalog and product discovery, including conscious, or eco-friendly, shopping.
     points:
-      - Uncovered catalog discovery barriers through user research, using the insights to shape the conscious shopping roadmap.
-      - Created a taxonomy framework for sustainable items, resolving catalog inconsistencies, making complex product attributes clearer, and documenting standards shared across departments.
-      - Redesigned product listing cards to enable direct purchasing from catalog pages, removing friction in the checkout funnel and improving product discovery.
+      - Conducted user research that identified catalog discovery barriers, shaping FARFETCH's conscious shopping roadmap and informing taxonomy redesign.
+      - Created a taxonomy framework for sustainable items, resolving catalog inconsistencies, clarifying complex product attributes, and documenting standards shared across departments.
+      - Redesigned product listing cards to enable direct purchasing from catalog pages, removing friction in the checkout funnel and improving conversion rate and product discovery.
       - Built modular component patterns that balanced high-end luxury aesthetics with strict functional e-commerce requirements.
     images:
       - src: ../assets/cv/farfetch-menu.webp
@@ -64,7 +64,7 @@ experience:
     period: March 2019 — May 2021
     summary: TUI Group is one of the world’s largest leisure travel companies. From the Lisbon hub, I worked on its e-commerce experience across multiple markets.
     points:
-      - Designed a modular page-building system that generated 100K+ destination pages, driving 4x organic traffic growth and simplifying multi-market deployment.
+      - Designed a modular page-building system that generated 100K+ destination pages, driving 4x organic traffic growth and simplifying multi-market deployment for 5 different countries.
       - Created the Tagus design system across 5 global markets, standardizing e-commerce flows from inspiration through checkout.
       - Managed front-end QA with external development teams to keep implementation true to the design.
       - Validated interface patterns using A/B testing and Baymard UX benchmarking before scaling features across distributed European teams.
@@ -77,7 +77,7 @@ experience:
     period: May 2016 — March 2019
     summary: SMARTIDIOM is a translation services company. I led the design and front-end of its move from a traditional service business to a digital platform.
     points:
-      - Designed and coded 4 interconnected web applications, turning a traditional service business into a digital platform that connects clients with certified professionals.
+      - Designed and coded 4 interconnected web applications, transforming SMARTIDIOM from a traditional service business into a digital platform connecting clients with certified professionals.
       - Built Slayout, a UI component system created from scratch to standardize interface patterns across complex workflows, including calendar scheduling, financial tracking, bidding systems, and onboarding flows.
       - Created high-fidelity product demonstrations and front-end builds showcased at CES 2017 to validate market demand and platform capabilities.
     images:
@@ -133,17 +133,28 @@ recommendations:
     text: |
       Pedro’s impact at Percona extended far beyond product design. Instead of settling for one-off fixes, he spearheaded initiatives that created scalable systems and frameworks. Thanks to his forward thinking approach, our team will continue to benefit from the foundation he built for years to come. Pedro is a kind, inspiring colleague, and I would jump at the opportunity to work with him again.
 
+  - name: Blair Rampling
+    role: VP of Product Management
+    org: Percona
+    date: October 2026
+    text: |
+      What drives Pedro is bringing real value to users. He talks about it constantly, and it shapes how he works. He starts with research with DBAs, SREs, and developers, and turns it into prototypes convincing enough to get leadership behind a direction. When he audited how people adopt PMM and found the documentation was a key gap, he redesigned and coded the templates for more than ten documentation sites.
+
+  - name: Edith Puclla
+    role: Technical Educator
+    org: Percona
+    date: October 2026
+    print: false
+    text: |
+      He offers constructive feedback with thoughtful attention to detail and takes the initiative to help turn suggestions into improvements. I also saw his enthusiasm for sharing ideas, inviting colleagues’ perspectives, and offering guidance to help others move forward. He connects design ideas with practical next steps and communicates with kindness and a clear intention to help. These are qualities I truly value in a colleague.
+
   - name: Sedanur Yıldız
     role: Senior Software Developer
     org: Percona
     date: March 2025
     print: false
     text: |
-      Pedro is an amazing designer and a fantastic teammate. He tackles complex problems with ease and creates outstanding designs that truly serve the user.
-
-      He always goes the extra mile—doing the right research, making informed decisions, and helping whenever needed. His deep understanding of the target user sets him apart.
-
-      It was a joy to work with him, and any team would be lucky to have him!
+      He tackles complex problems with ease and creates outstanding designs that truly serve the user. He always goes the extra mile—doing the right research, making informed decisions, and helping whenever needed. His deep understanding of the target user sets him apart.
 
 # Not shown on the page. Search engines read it from the page's structured data.
 skills:

@@ -20,7 +20,7 @@ languages:
 headline: "Product Designer & Design Engineer"
 
 summary: |
-  I help product teams ship interfaces that technical people like developers, DBAs, SREs, and more actually use. I design and code developer tools, observability platforms, and databases, bridging research, design systems, and front-end engineering to align teams on what's, strategically, worth building. With nearly 20 years of creative problem-solving in design and 10 years working in tech, I've built and led design systems that scale, turned prototypes into shipped features, and mentored cross-functional teams at companies like Percona, FARFETCH, and TUI Group, working across departments to meet business needs.
+  I help product teams ship interfaces that technical people like developers, DBAs, SREs, and more actually use. I design and code developer tools, observability platforms, and databases, bridging research, design systems, and front-end engineering to align teams on what's strategically worth building. With nearly 20 years of creative problem-solving in design and 10 years working in tech, I've built and led design systems that scale, turned prototypes into shipped features, and mentored cross-functional teams at companies like Percona, FARFETCH, and TUI Group, working across departments to meet business needs.
 
   How I work:
   

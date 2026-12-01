@@ -86,12 +86,12 @@ const printContacts = [
   ...site.socials.map((s) => ({ text: s.href && bareUrl(s.href), token: s.token })),
 ];
 const headline = cv.headline;
-// The small line under the name: "Leiria, Portugal / Fluent in Portuguese & English".
+// The small line under the name: location, availability, languages.
 const { languages } = cv;
 const fluentIn = languages.length
   ? `Fluent in ${[languages.slice(0, -1).join(', '), languages.at(-1)].filter(Boolean).join(' & ')}`
   : undefined;
-const facts = [cv.location, fluentIn].filter((part): part is string => !!part);
+const facts = [cv.location, cv.availability, fluentIn].filter((part): part is string => !!part);
 // A recommendation's paragraphs: split at blank lines, each line break inside
 // one read as a space.
 const paragraphs = (text: string) =>
@@ -155,12 +155,12 @@ const jsonLd = [
     <header data-reveal>
       <div>
         <h1>{name}</h1>
-        {/* Each part stays whole and the slash ends the line it's on, so a narrow
-            screen wraps after "Portugal /" rather than mid-phrase. */}
+        {/* One line of facts, dot-separated (the dots are CSS). Each part stays
+            whole, so a narrow screen wraps between parts, not mid-phrase. */}
         {
           facts.length > 0 && (
             <p class="meta">
-              {facts.map((part, i) => <>{i > 0 && '\u00a0/ '}<span>{part}</span></>)}
+              {facts.map((part) => <span>{part}</span>)}
             </p>
           )
         }
@@ -334,6 +334,7 @@ const jsonLd = [
     --cv-map-gap: var(--space-xl); /* extra room between the last section and the mini-map */
     --cv-quote-paragraph-gap: var(--space-sm); /* between a recommendation's paragraphs */
     --cv-quote-sign-gap: var(--space-md); /* between a recommendation and who wrote it */
+    --cv-facts-leading: 1.75; /* line height of the facts under the name, so wrapped lines breathe */
   }
 
   /* Name block, then the links below it, however short the headline is. */
@@ -346,8 +347,9 @@ const jsonLd = [
     margin-block-end: var(--space-xs);
   }
 
-  /* Space between the location line and the headline. */
+  /* Space between the facts line and the headline. */
   h1 + .meta {
+    line-height: var(--cv-facts-leading);
     margin-block-end: var(--space-md);
   }
 
@@ -359,6 +361,11 @@ const jsonLd = [
 
   header .meta span {
     display: inline-block;
+  }
+
+  header .meta span:not(:last-child)::after {
+    content: '·';
+    margin-inline: var(--space-sm);
   }
 
   .summary {

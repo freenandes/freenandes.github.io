@@ -10,9 +10,11 @@
 # inside it, colons and quotes need no escaping. Blank lines make paragraphs,
 # "- " lines make a bulleted list.
 
-# Shown under your name as one line: "Leiria, Portugal / Fluent in Portuguese &
-# English". List only languages you're fluent in, by name alone.
-location: Leiria, Portugal
+# Shown under your name on one line, dot-separated: location, availability
+# (written as you want it read) and "Fluent in Portuguese & English". List only
+# languages you're fluent in, by name alone.
+location: Leiria, Portugal, UTC+0
+availability: "Open to remote: direct hire, contract, or EOR"
 languages:
   - Portuguese
   - English
@@ -20,13 +22,15 @@ languages:
 headline: "Product Designer & Design Engineer"
 
 summary: |
-  I help product teams ship interfaces that technical people like developers, DBAs, SREs, and more actually use. I design and code developer tools, observability platforms, and databases, bridging research, design systems, and front-end engineering to align teams on what's strategically worth building. With nearly 20 years of creative problem-solving in design and 10 years working in tech, I've built and led design systems that scale, turned prototypes into shipped features, and mentored cross-functional teams at companies like Percona, FARFETCH, and TUI Group, working across departments to meet business needs.
+  I help product teams build interfaces that technical people (developers, DBAs, SREs) can use with confidence. I link together user research, product design, design systems, and front-end engineering to turn complex workflows into shipped products.
 
-  How I work:
+  With nearly 20 years of design experience and 10 in tech, I've built design systems (Storybook, Chromatic) and taken prototypes from Figma into production, with proficiency in HTML, CSS, and AI-assisted React/TypeScript. I also mentor designers and engineers, and apply usability heuristics and WCAG to keep complex tools clear and accessible.
   
-  - Research-led. I talk with users, understand their pains and needs, and bring the team together using methods from workflow mapping to coded prototypes to align on real user needs and what to build.
-  - Practical UX analysis and reviews. I turn findings into clear, actionable prompts that teams can ship without losing sight of quality.
-  - Design systems in code. I work in front-end codebases to keep design intent connected to implementation.
+  Principles I work by:
+
+  - Research first: learn real problems that affect real people and decide what to build.
+  - Review and unblock: UX findings anyone can act on, so quality ships on time.
+  - Design+Code = 1 source: design and engineering share the same intent.
 
 # A job, here or in earlierWork, can end with `caseStudies` (file names from
 # src/content/projects/, without .mdx) and `images` (`src`, a path from this
@@ -38,8 +42,8 @@ experience:
     summary: Percona builds open-source database software and services, including PMM (Percona Monitoring and Management), a monitoring and observability platform for MySQL, PostgreSQL, MongoDB, Redis, and more.
     points:
       - Led the design of PMM's native UI, advocating for features-first navigation over Grafana's embedded interface. Shipped in PMM 3.6, the redesign eliminated heavy third-party dependencies and unblocked custom feature development for DBAs and SREs.
-      - Built high-fidelity prototypes from research with DBAs, SREs, and developers to resolve core workflow issues, securing executive buy-in and driving product adoption.
-      - Built high-fidelity coded prototypes from research with DBAs, SREs, and developers to resolve core workflow issues, securing executive buy-in and driving product adoption.
+      - Built high-fidelity Figma/coded prototypes from research with DBAs, SREs, and developers to resolve core workflow issues, securing executive buy-in and driving product adoption.
+      - Built and managed Peak UI, the front-end component and style foundation that streamlined development and enabled extensibility across Percona products.
       - Audited the user journey to PMM adoption, identified documentation as a key gap, and redesigned and coded modular templates across 10+ documentation sites, improving readability and simplifying content creation.
       - Mentored designers and engineers on design system patterns, design critique, and research methods.
     caseStudies:
@@ -64,7 +68,7 @@ experience:
     period: March 2019 — May 2021
     summary: TUI Group is one of the world’s largest leisure travel companies. From the Lisbon hub, I worked on its e-commerce experience across multiple markets.
     points:
-      - Designed a modular page-building system that generated 100K+ destination pages, driving 4x organic traffic growth and simplifying multi-market deployment for 5 different countries.
+      - Designed a modular page-building system that generated 100K+ destination pages, driving 4x organic traffic growth for Portugal and Spain and simplifying multi-market deployment across 5 countries.
       - Created the Tagus design system across 5 global markets, standardizing e-commerce flows from inspiration through checkout.
       - Managed front-end QA with external development teams to keep implementation true to the design.
       - Validated interface patterns using A/B testing and Baymard UX benchmarking before scaling features across distributed European teams.

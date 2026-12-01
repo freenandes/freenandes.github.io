@@ -49,6 +49,7 @@ const cv = defineCollection({
     return z.object({
       headline: z.string(),
       location: z.string().optional(),
+      availability: z.string().optional(),
       summary: z.string(),
       experience: z.array(
         z.object({

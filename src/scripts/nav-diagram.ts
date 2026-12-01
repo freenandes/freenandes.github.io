@@ -77,10 +77,30 @@ const KNOBS = {
   /** The sides of its marker a floating preview tries, in order: the first
    *  where it fits wholly in view wins. */
   previewSides: ['right', 'left', 'bottom', 'top'],
-  /** The entrance: delay before the first marker, then the step to each next
-   *  one along the chain. A connector starts `lineLag` after the later of its
-   *  two markers; the floating rings land last, `ringStep` apart. */
-  entrance: { first: 40, step: 50, lineLag: 40, ringStep: 90 },
+  /** The entrance walks the chain as a trail, from its last marker to its
+   *  first: delay before the first marker, then `step` to the second. Each
+   *  connector starts `lineLag` after the later of its two markers and takes
+   *  `draw` to trace, and the next marker lands as it ends. A marker shows lit
+   *  until `litHold` after the next one lands (the last, after a connector's
+   *  time), then fades.
+   *  The strays land `lineLag` after the chain marker `strayAfter` names, lit
+   *  like it, one `step` apart, and the trail holds `strayPause` there before
+   *  going on (they land after the trail, if it names none); the
+   *  floating rings land `ringStep` apart. The drawings from src/assets/decor/
+   *  run alongside, from `drawingGap` after the entrance starts (or once the
+   *  map is at rest, if later), `drawingStep` apart, in `decorOrder`. */
+  entrance: {
+    first: 40,
+    step: 150,
+    lineLag: 50,
+    draw: 220,
+    litHold: 250,
+    strayAfter: 'peak-systems-at-percona',
+    strayPause: 350,
+    ringStep: 60,
+    drawingGap: 0,
+    drawingStep: 200,
+  },
   /** The drawings on the texture, the post-its and the sketchbook: space
    *  each keeps from markers, rings, connectors and the others, and from the
    *  canvas edge, how many random spots it tries before staying hidden, and
@@ -253,6 +273,17 @@ export function initDiagram(root: HTMLElement) {
     sticker.style.setProperty('--sticker-rt', (Math.random() * 2 - 1).toFixed(3));
   }
 
+  // Where each thrown picture comes from as it lands (index.astro's throw):
+  // any direction, but never close in, so every throw reads as one.
+  for (const el of root.querySelectorAll<HTMLElement>('.sticker, .post-it, .notebook')) {
+    const angle = Math.random() * 2 * Math.PI;
+    const reach = 0.5 + Math.random() * 0.5;
+    const turn = (0.5 + Math.random() * 0.5) * (Math.random() < 0.5 ? -1 : 1);
+    el.style.setProperty('--throw-x', (Math.cos(angle) * reach).toFixed(3));
+    el.style.setProperty('--throw-y', (Math.sin(angle) * reach).toFixed(3));
+    el.style.setProperty('--throw-rt', turn.toFixed(3));
+  }
+
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // How cards open here: beside their marker, with a preview on hover, or as
@@ -321,6 +352,9 @@ export function initDiagram(root: HTMLElement) {
   let W = 0;
   let H = 0;
   let decorDue = false;
+  /** When the drawings may start landing (`performance.now()` time), set by
+   *  `startEntrance()`. */
+  let drawingsFrom = 0;
 
   function safeWidth(rect: DOMRect) {
     return rect.width > 1 ? rect.width : window.innerWidth;
@@ -350,15 +384,17 @@ export function initDiagram(root: HTMLElement) {
   }
 
   /** The portrait sticker's box on the canvas, cut to the canvas, as it stands
-   *  in its corner. It never moves, so the map works around it. */
+   *  in its corner. It never moves, so the map works around it. Read from
+   *  layout, not `getBoundingClientRect()`, which would catch it mid-throw. */
   function stickerBox(): Box | null {
     if (!sticker) return null;
-    const canvas = root.getBoundingClientRect();
-    const r = sticker.getBoundingClientRect();
-    const left = Math.max(0, r.left - canvas.left);
-    const top = Math.max(0, r.top - canvas.top);
-    const right = Math.min(W, r.right - canvas.left);
-    const bottom = Math.min(H, r.bottom - canvas.top);
+    const { halfX, halfY } = tiltedHalf(sticker);
+    const cx = sticker.offsetLeft + sticker.offsetWidth / 2;
+    const cy = sticker.offsetTop + sticker.offsetHeight / 2;
+    const left = Math.max(0, cx - halfX);
+    const top = Math.max(0, cy - halfY);
+    const right = Math.min(W, cx + halfX);
+    const bottom = Math.min(H, cy + halfY);
     if (right <= left || bottom <= top) return null;
     return {
       x: (left + right) / 2,
@@ -1375,21 +1411,30 @@ export function initDiagram(root: HTMLElement) {
     }
   }
 
+  /** Half the size of a picture's box as its `rotate` tilts it, about its
+   *  middle. Taken from layout, so it leaves out the throw it lands with
+   *  (index.astro), whose `transform` and `scale` last only the entrance. */
+  function tiltedHalf(el: HTMLElement): { halfX: number; halfY: number } {
+    const turn = getComputedStyle(el).rotate.match(/(-?[\d.]+)(deg|rad|grad|turn)/);
+    const perUnit = { deg: Math.PI / 180, rad: 1, grad: Math.PI / 200, turn: 2 * Math.PI };
+    const angle = turn ? Number(turn[1]) * perUnit[turn[2] as keyof typeof perUnit] : 0;
+    const cos = Math.abs(Math.cos(angle));
+    const sin = Math.abs(Math.sin(angle));
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    return { halfX: (w * cos + h * sin) / 2, halfY: (w * sin + h * cos) / 2 };
+  }
+
   /** Where a decoration's drawing sits inside its frame. The drawing is what has
    *  to stay clear, not the empty margins around it. A picture (a post-it, or
    *  the sketchbook, a button wrapped round its picture) fills its frame; a
    *  tilted one's box is the one around it as tilted, about the middle of its
    *  untilted frame. */
   function measureDecor(el: SVGSVGElement | HTMLElement): Box {
-    const frame = el.getBoundingClientRect();
     if (el instanceof HTMLElement) {
-      return {
-        x: el.offsetWidth / 2,
-        y: el.offsetHeight / 2,
-        halfX: frame.width / 2,
-        halfY: frame.height / 2,
-      };
+      return { x: el.offsetWidth / 2, y: el.offsetHeight / 2, ...tiltedHalf(el) };
     }
+    const frame = el.getBoundingClientRect();
     const parts = [...el.children]
       .map((part) => part.getBoundingClientRect())
       .filter((r) => r.width > 0 || r.height > 0);
@@ -1427,6 +1472,9 @@ export function initDiagram(root: HTMLElement) {
      *  sketchbook). */
     const isDrawing = (d: Decor) => d.el.matches('.decor') && !isBackdrop(d);
     const nameOf = (d: Decor) => d.el.dataset.decor ?? '';
+    // The drawings this pass lands, in turn, after the entrance (startEntrance()).
+    let drawingTurn = 0;
+    const drawingsWait = Math.max(drawingsFrom - performance.now(), 0);
     const rank = (d: Decor) => {
       const i = (KNOBS.decorOrder as readonly string[]).indexOf(nameOf(d));
       return i < 0 ? Infinity : i;
@@ -1679,6 +1727,10 @@ export function initDiagram(root: HTMLElement) {
       // a post-it goes soft on a 1x screen.
       d.el.style.setProperty('--decor-x', `${Math.round(spot.x - ink.x)}px`);
       d.el.style.setProperty('--decor-y', `${Math.round(spot.y - ink.y)}px`);
+      if (d.el.matches('.decor')) {
+        const delay = drawingsWait + drawingTurn++ * KNOBS.entrance.drawingStep;
+        d.el.style.setProperty('--enter-delay', `${Math.round(delay)}ms`);
+      }
       // Reading layout ends the last fade, so this one starts from nothing.
       void d.el.getBoundingClientRect();
       d.el.setAttribute('data-placed', '');
@@ -1743,39 +1795,61 @@ export function initDiagram(root: HTMLElement) {
 
   /**
    * Times the one-off entrance and releases it (see the `is-mounted` rules in
-   * index.astro). Markers land in chain order, each connector follows the
-   * later of the two it joins, the strays come next, and the decorative rings
-   * come in last.
+   * index.astro). Markers land along the chain from its end, each connector
+   * traces from the marker that landed first to the one after it, the strays
+   * join where `strayAfter` says, and the decorative rings come in last. The
+   * drawings run alongside (settleDecor() times them from `drawingsFrom`).
    */
   function startEntrance() {
     const {
-      first: NODE_BASE,
-      step: NODE_STEP,
+      first: FIRST,
+      step: STEP,
       lineLag: EDGE_LAG,
+      draw: DRAW,
+      litHold: LIT_HOLD,
       ringStep: RING_STEP,
     } = KNOBS.entrance;
     const delays = new Map<Node, number>();
+    const trail = [...chain].reverse();
+    const link = EDGE_LAG + DRAW;
 
-    chain.forEach((n, i) => {
-      const delay = NODE_BASE + i * NODE_STEP;
-      delays.set(n, delay);
-      n.el.style.setProperty('--enter-delay', `${delay}ms`);
+    let t = FIRST;
+    trail.forEach((n, i) => {
+      delays.set(n, t);
+      n.el.style.setProperty('--enter-delay', `${t}ms`);
+      t += i === 0 ? STEP : link;
+      // The trail waits while the strays land beside the marker they follow.
+      if (n.id === KNOBS.entrance.strayAfter && strays.length) t += KNOBS.entrance.strayPause;
+    });
+    // Lit until a while after the next marker lands; the last, after a link's time.
+    trail.forEach((n, i) => {
+      const next = trail[i + 1];
+      const end = next ? delays.get(next)! : delays.get(n)! + link;
+      n.el.style.setProperty('--lit-end', `${end + LIT_HOLD}ms`);
     });
 
+    const after = trail.find((n) => n.id === KNOBS.entrance.strayAfter);
+    const strayBase = after ? delays.get(after)! + EDGE_LAG : t;
     strays.forEach((n, i) => {
-      n.el.style.setProperty('--enter-delay', `${NODE_BASE + (chain.length + i) * NODE_STEP}ms`);
+      const at = strayBase + i * STEP;
+      n.el.style.setProperty('--enter-delay', `${at}ms`);
+      n.el.style.setProperty('--lit-end', `${at + link + LIT_HOLD}ms`);
     });
 
-    const ringBase = NODE_BASE + (chain.length + strays.length) * NODE_STEP;
+    const ringBase = Math.max(t, strayBase + strays.length * STEP);
     let ring = 0;
     for (const n of nodes) {
       if (!n.floating) continue;
       n.el.style.setProperty('--enter-delay', `${ringBase + ring++ * RING_STEP}ms`);
     }
+    drawingsFrom = performance.now() + KNOBS.entrance.drawingGap;
 
     for (const e of edges) {
       const after = Math.max(delays.get(e.a) ?? 0, delays.get(e.b) ?? 0);
       e.line.style.setProperty('--enter-delay', `${after + EDGE_LAG}ms`);
+      e.line.style.setProperty('--enter-duration', `${DRAW}ms`);
+      // A connector's path runs from `a` to `b`; trace it from whichever landed first.
+      if ((delays.get(e.a) ?? 0) > (delays.get(e.b) ?? 0)) e.line.setAttribute('data-from-end', '');
       e.line.setAttribute('pathLength', '1');
     }
 

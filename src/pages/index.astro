@@ -572,13 +572,13 @@ const fallbackLinks = [
     /* Each drawing's width, named after its file in src/assets/decor/, and
        its width on a large screen (from 64rem wide, below). */
     --decor-flag: 4rem;
-    --decor-flag-wide: 5rem;
+    --decor-flag-wide: 6rem;
     --decor-compass: 15rem;
-    --decor-compass-wide: 20rem;
+    --decor-compass-wide: 22rem;
     --decor-kraken: 13rem;
-    --decor-kraken-wide: 15rem;
+    --decor-kraken-wide: 17rem;
     --decor-proposta-de-valor: 16rem;
-    --decor-proposta-de-valor-wide: 22rem;
+    --decor-proposta-de-valor-wide: 23rem;
 
     /* The runner's width by screen; it's about 2.3 times as tall as it's
        wide. Under 64rem wide (phones, tablets held upright), from 64rem
@@ -643,7 +643,7 @@ const fallbackLinks = [
     --sticker-tilt-range: 5deg;
 
     /* Its drop shadow. */
-    --sticker-shadow-x: 0;
+    --sticker-shadow-x: 0rem;
     --sticker-shadow-y: 0.125rem;
     --sticker-shadow-blur: 0.25rem;
     --sticker-shadow-color: rgb(0 0 0 / 33%);
@@ -661,12 +661,38 @@ const fallbackLinks = [
     --sticker-play-shadow: 0 0.125rem 0.5rem rgb(0 0 0 / 25%);
     --balloon-hover-color: var(--accent-ink);
 
+    /* The portrait, the sketchbook and the post-its land as if thrown on the
+       table: each starts this many times its own size, this far off its spot
+       and this much further turned (both between about half and all of it,
+       in a direction picked at random per page load), with its shadow at
+       this share of its strength and this many times its offset and blur,
+       and settles into place as it fades in. The portrait and the sketchbook
+       are thrown harder, as the game's pieces. */
+    --sticker-enter-from: 1.35;
+    --throw-distance: 1.5rem;
+    --throw-turn: 12deg;
+    --throw-piece-distance: 6rem;
+    --throw-piece-turn: 40deg;
+    --throw-shadow-strength: 20%;
+    --throw-shadow-spread: 2;
+
     /* The post-it notes' widths: the blue one, and the yellow one glued under
        it. They land anywhere clear of the map, like the drawings (KNOBS.decor
        and KNOBS.glueOverlap in the script set their clearances and how far
        they overlap). */
     --post-it-width: clamp(8rem, 23vw, 10.5rem);
     --post-it-yellow-width: clamp(7.5rem, 21.5vw, 9.75rem);
+
+    /* How long after the yellow post-it lands the blue one follows. */
+    --post-it-lag: var(--dur-fast);
+
+    /* The thrown pictures land one after another: the portrait, then the
+       post-its this long after the map comes to rest, then the sketchbook
+       this long after the blue post-it. */
+    --throw-gap: 150ms;
+
+    /* How long each drawing takes to fade in. */
+    --decor-fade: var(--dur-slow);
 
     /* Raising either top size means raising that image's `width` in the
        markup, or a 1x screen draws it blurry. */
@@ -780,8 +806,10 @@ const fallbackLinks = [
   }
 
   @media (prefers-reduced-motion: no-preference) {
+    /* The script lets them in one at a time (`--enter-delay`), alongside the
+       map's own entrance. */
     .decor[data-placed] {
-      animation: node-in var(--dur) var(--ease);
+      animation: node-in var(--decor-fade) var(--ease) var(--enter-delay, 0ms) backwards;
     }
   }
 
@@ -838,6 +866,16 @@ const fallbackLinks = [
     );
     -webkit-user-select: none;
     user-select: none;
+
+    /* Its throw, and its shadow as the throw starts (above). */
+    --throw-distance: var(--throw-piece-distance);
+    --throw-turn: var(--throw-piece-turn);
+    --throw-shadow-from: drop-shadow(
+      calc(var(--sticker-shadow-x) * var(--throw-shadow-spread))
+        calc(var(--sticker-shadow-y) * var(--throw-shadow-spread))
+        calc(var(--sticker-shadow-blur) * var(--throw-shadow-spread))
+        color-mix(in srgb, var(--sticker-shadow-color) var(--throw-shadow-strength), transparent)
+    );
 
     /* Its turn and play mark under the pointer (below). */
     --hover-turn: var(--sticker-hover-turn);
@@ -946,7 +984,7 @@ const fallbackLinks = [
 
   @media (prefers-reduced-motion: no-preference) {
     .sticker {
-      animation: node-in var(--dur-slow) var(--ease) backwards paused;
+      animation: sticker-in var(--dur-slow) var(--ease) backwards paused;
     }
 
     .diagram.is-mounted .sticker {
@@ -989,6 +1027,16 @@ const fallbackLinks = [
     );
     pointer-events: auto;
 
+    /* Its throw, and its shadow as the throw starts (above). */
+    --throw-distance: var(--throw-piece-distance);
+    --throw-turn: var(--throw-piece-turn);
+    --throw-shadow-from: drop-shadow(
+      calc(var(--sticker-shadow-x) * var(--throw-shadow-spread))
+        calc(var(--sticker-shadow-y) * var(--throw-shadow-spread))
+        calc(var(--sticker-shadow-blur) * var(--throw-shadow-spread))
+        color-mix(in srgb, var(--sticker-shadow-color) var(--throw-shadow-strength), transparent)
+    );
+
     /* Its turn and play mark under the pointer (above). */
     --hover-turn: var(--notebook-hover-turn);
     --play-x: var(--notebook-play-x);
@@ -1003,7 +1051,19 @@ const fallbackLinks = [
   @media (prefers-reduced-motion: no-preference) {
     .post-it[data-placed],
     .notebook[data-placed] {
-      animation: node-in var(--dur) var(--ease);
+      animation: sticker-in var(--dur) var(--ease) backwards;
+    }
+
+    .post-it[data-decor='post-it-yellow'][data-placed] {
+      animation-delay: var(--throw-gap);
+    }
+
+    .post-it[data-decor='post-it'][data-placed] {
+      animation-delay: calc(var(--throw-gap) + var(--post-it-lag));
+    }
+
+    .notebook[data-placed] {
+      animation-delay: calc(2 * var(--throw-gap) + var(--post-it-lag));
     }
   }
 
@@ -1034,10 +1094,12 @@ const fallbackLinks = [
 
   /* --- Entrance --------------------------------------------------------- */
 
-  /* The map draws itself once: markers land along the chain, then each
-     connector is traced between the two it joins. The script sets the
-     per-element delay and releases the hold only after it has solved the
-     layout, so nothing animates in from a spot it is about to leave. */
+  /* The map draws itself once, as a trail: markers land along the chain,
+     each lit up in the hover colours until the next one lands, and each
+     connector is traced from one to the next. The script sets the
+     per-element delays (`--enter-delay`, `--lit-end`, `--enter-duration`)
+     and releases the hold only after it has solved the layout, so nothing
+     animates in from a spot it is about to leave. */
 
   @media (prefers-reduced-motion: no-preference) {
     .node {
@@ -1049,11 +1111,21 @@ const fallbackLinks = [
     }
 
     .links :global(.link-line) {
-      animation: edge-draw var(--dur-slow) var(--ease) var(--enter-delay, 0ms) backwards paused;
+      animation: edge-draw var(--enter-duration, var(--dur-slow)) var(--ease)
+        var(--enter-delay, 0ms) backwards paused;
+    }
+
+    .links :global(.link-line[data-from-end]) {
+      animation-name: edge-draw-back;
+    }
+
+    .node button polygon {
+      animation: node-lit var(--dur) var(--ease) var(--lit-end, 0ms) backwards paused;
     }
 
     .diagram.is-mounted .node,
     .diagram.is-mounted .node button svg,
+    .diagram.is-mounted .node button polygon,
     .diagram.is-mounted .links :global(.link-line) {
       animation-play-state: running;
     }
@@ -1062,6 +1134,31 @@ const fallbackLinks = [
   @keyframes node-in {
     from {
       opacity: 0;
+    }
+  }
+
+  /* The throw (`--sticker-enter-from` and the knobs after it). `scale`
+     multiplies whatever size it has on this screen, and `transform` adds to
+     its own `translate` and `rotate` without replacing them. The script sets
+     `--throw-x`, `--throw-y` and `--throw-rt` (-1 to 1) once per page load.
+     A post-it's shadow is in its picture, so it has no `--throw-shadow-from`. */
+  @keyframes sticker-in {
+    from {
+      opacity: 0;
+      scale: var(--sticker-enter-from);
+      transform: translate(
+          calc(var(--throw-x, 0) * var(--throw-distance)),
+          calc(var(--throw-y, 0) * var(--throw-distance))
+        )
+        rotate(calc(var(--throw-rt, 0) * var(--throw-turn)));
+      filter: var(--throw-shadow-from, none);
+    }
+  }
+
+  @keyframes node-lit {
+    from {
+      fill: var(--accent);
+      stroke: var(--accent-ink);
     }
   }
 
@@ -1078,6 +1175,18 @@ const fallbackLinks = [
     from {
       stroke-dasharray: 1;
       stroke-dashoffset: 1;
+    }
+
+    to {
+      stroke-dasharray: 1;
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes edge-draw-back {
+    from {
+      stroke-dasharray: 1;
+      stroke-dashoffset: -1;
     }
 
     to {

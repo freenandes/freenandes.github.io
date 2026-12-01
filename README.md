@@ -75,7 +75,7 @@ Each page owns its markup and styles. Values worth tuning are named knobs at the
 | `<head>`, metadata, CSP, page shell | `src/layouts/Base.astro` |
 | Site URL, base path, fonts, redirects from old addresses | `astro.config.mjs` |
 | Home: markers, card copy, preview alt text, the chain they connect in | `src/diagram.config.ts` |
-| Home: look, and knobs for the contour texture, markers, cards, rings, previews, popups, drawings, sticker (and how it turns under the pointer), post-its, sketchbook and ruler | the top of the `<style>` in `src/pages/index.astro` |
+| Home: look, and knobs for the contour texture, markers, cards, rings, previews, popups, drawings, sticker (and how it turns under the pointer), post-its, sketchbook and ruler, and how the sticker, post-its and sketchbook are thrown onto the map as they land (`--throw-*`) | the top of the `<style>` in `src/pages/index.astro` |
 | Home: the videos' window, its size, shadow, play button, grip and close button, and the captions' size | `src/components/VideoWindow.astro` |
 | Home: which videos the map opens, their labels, and the names their visits are counted under | `videos` at the top of `src/pages/index.astro` |
 | Home: each video, its poster frame and its captions | `src/assets/intro-video.mp4`, `.jpg` and `.vtt`; `src/assets/sketchbook-video.mp4`, `.jpg` and `.vtt` |

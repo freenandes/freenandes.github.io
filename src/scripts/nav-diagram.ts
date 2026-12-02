@@ -80,8 +80,8 @@ const KNOBS = {
   /** The entrance walks the chain as a trail, from its last marker to its
    *  first: delay before the first marker, then `step` to the second. Each
    *  connector starts `lineLag` after the later of its two markers and takes
-   *  `draw` to trace, and the next marker lands as it ends. A marker shows lit
-   *  until `litHold` after the next one lands (the last, after a connector's
+   *  `draw` to trace, and the next marker lands as it ends. A marker shows lit,
+   *  as if hovered (colours and `--marker-lit-scale` in index.astro), until `litHold` after the next one lands (the last, after a connector's
    *  time), then fades.
    *  The strays land `lineLag` after the chain marker `strayAfter` names, lit
    *  like it, one `step` apart, and the trail holds `strayPause` there before
@@ -104,12 +104,12 @@ const KNOBS = {
   /** The call to attention: after `every` of quiet, the markers light up
    *  again in the entrance's order and timing (`pace` times as slow), with
    *  the connectors left as they are, and again `every` after that. Each
-   *  fades in and out over `fade`. Quiet means the tab in view, no card,
+   *  grows and lights up as if hovered, and back, over `fade`. Quiet means the tab in view, no card,
    *  video window or other dialog open, no pointer resting on anything that
    *  can be clicked and no keyboard focus on the map; a press, a key, a focus
    *  or a hover on something clickable puts them out at once and starts the
    *  wait again. */
-  call: { every: 20000, pace: 1, fade: 333 },
+  call: { every: 15000, pace: 1, fade: 333 },
   /** The drawings on the texture, the post-its and the sketchbook: space
    *  each keeps from markers, rings, connectors and the others, and from the
    *  canvas edge, how many random spots it tries before staying hidden, and

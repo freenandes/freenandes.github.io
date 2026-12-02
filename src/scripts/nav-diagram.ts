@@ -230,6 +230,9 @@ type Node = {
    *  there's no room for it (`unplaced`). */
   stray: boolean;
   unplaced: boolean;
+  /** A stray's label, with the one line it shows where it fits (`wide`)
+   *  and the same broken over lines (`narrowLabel` in the config). */
+  labels: { el: HTMLElement; wide: string; narrow: string } | null;
   calm: boolean;
   dragging: boolean;
   hover: boolean;
@@ -306,6 +309,7 @@ export function initDiagram(root: HTMLElement) {
   for (const cfg of diagramNodes) {
     const el = root.querySelector<HTMLElement>(`[data-id="${cfg.id}"]`);
     if (!el) continue;
+    const label = el.querySelector<HTMLElement>('[data-narrow]');
     nodes.push({
       el,
       cfg,
@@ -326,6 +330,11 @@ export function initDiagram(root: HTMLElement) {
       floating: cfg.kind === 'floating',
       stray: cfg.kind !== 'floating' && !diagramChain.includes(cfg.id),
       unplaced: false,
+      labels: label && {
+        el: label,
+        wide: label.textContent ?? '',
+        narrow: label.dataset.narrow ?? '',
+      },
       calm: false,
       dragging: false,
       hover: false,
@@ -1259,7 +1268,9 @@ export function initDiagram(root: HTMLElement) {
   }
 
   /** Lands each stray in the room the chain and the sticker leave, after a
-   *  new layout (KNOBS.stray). One with no room is hidden, its card closed. */
+   *  new layout (KNOBS.stray), with its label on one line if that finds
+   *  room, else broken over lines (`labels`). One with no room either way is
+   *  hidden, its card closed. */
   function placeStrays() {
     const landscape = viewportLandscape();
     const { mx, my, iw, ih } = inset();
@@ -1267,7 +1278,14 @@ export function initDiagram(root: HTMLElement) {
     for (const n of strays) {
       const rnd = clampFrac(0.1 + Math.random() * 0.8, 0.1 + Math.random() * 0.8);
       const aim = blendWithConfig(n, landscape, rnd, KNOBS.stray.lean);
-      const spot = clearSpot(n, mx + aim.x * iw, my + aim.y * ih);
+      const tx = mx + aim.x * iw;
+      const ty = my + aim.y * ih;
+      if (n.labels) n.labels.el.textContent = n.labels.wide;
+      let spot = clearSpot(n, tx, ty);
+      if (!spot && n.labels) {
+        n.labels.el.textContent = n.labels.narrow;
+        spot = clearSpot(n, tx, ty);
+      }
       n.unplaced = !spot;
       n.el.toggleAttribute('data-unplaced', n.unplaced);
       if (spot) anchorAt(n, spot);

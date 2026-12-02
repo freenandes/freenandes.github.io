@@ -80,8 +80,8 @@ const KNOBS = {
   /** The entrance walks the chain as a trail, from its last marker to its
    *  first: delay before the first marker, then `step` to the second. Each
    *  connector starts `lineLag` after the later of its two markers and takes
-   *  `draw` to trace, and the next marker lands as it ends. A marker shows lit
-   *  until `litHold` after the next one lands (the last, after a connector's
+   *  `draw` to trace, and the next marker lands as it ends. A marker shows lit,
+   *  as if hovered (colours and `--marker-lit-scale` in index.astro), until `litHold` after the next one lands (the last, after a connector's
    *  time), then fades.
    *  The strays land `lineLag` after the chain marker `strayAfter` names, lit
    *  like it, one `step` apart, and the trail holds `strayPause` there before
@@ -101,6 +101,15 @@ const KNOBS = {
     drawingGap: 0,
     drawingStep: 200,
   },
+  /** The call to attention: after `every` of quiet, the markers light up
+   *  again in the entrance's order and timing (`pace` times as slow), with
+   *  the connectors left as they are, and again `every` after that. Each
+   *  grows and lights up as if hovered, and back, over `fade`. Quiet means the tab in view, no card,
+   *  video window or other dialog open, no pointer resting on anything that
+   *  can be clicked and no keyboard focus on the map; a press, a key, a focus
+   *  or a hover on something clickable puts them out at once and starts the
+   *  wait again. */
+  call: { every: 15000, pace: 1, fade: 333 },
   /** The drawings on the texture, the post-its and the sketchbook: space
    *  each keeps from markers, rings, connectors and the others, and from the
    *  canvas edge, how many random spots it tries before staying hidden, and
@@ -355,6 +364,9 @@ export function initDiagram(root: HTMLElement) {
   /** When the drawings may start landing (`performance.now()` time), set by
    *  `startEntrance()`. */
   let drawingsFrom = 0;
+  /** When each marker lit up and went out in the entrance, from its start,
+   *  which the call to attention replays (`startCalls()`). */
+  const calls: { n: Node; on: number; off: number }[] = [];
 
   function safeWidth(rect: DOMRect) {
     return rect.width > 1 ? rect.width : window.innerWidth;
@@ -1826,6 +1838,7 @@ export function initDiagram(root: HTMLElement) {
       const next = trail[i + 1];
       const end = next ? delays.get(next)! : delays.get(n)! + link;
       n.el.style.setProperty('--lit-end', `${end + LIT_HOLD}ms`);
+      calls.push({ n, on: delays.get(n)!, off: end + LIT_HOLD });
     });
 
     const after = trail.find((n) => n.id === KNOBS.entrance.strayAfter);
@@ -1834,6 +1847,7 @@ export function initDiagram(root: HTMLElement) {
       const at = strayBase + i * STEP;
       n.el.style.setProperty('--enter-delay', `${at}ms`);
       n.el.style.setProperty('--lit-end', `${at + link + LIT_HOLD}ms`);
+      calls.push({ n, on: at, off: at + link + LIT_HOLD });
     });
 
     const ringBase = Math.max(t, strayBase + strays.length * STEP);
@@ -1854,6 +1868,83 @@ export function initDiagram(root: HTMLElement) {
     }
 
     root.classList.add('is-mounted');
+  }
+
+  /**
+   * Replays the entrance's lighting every so often while nobody's using the
+   * page (`KNOBS.call`). It sets `data-called` on each marker while it's lit,
+   * and `data-calling` on the map while a call runs, which slows the markers'
+   * fade to `--call-fade` (the `[data-called]` rules in index.astro). An
+   * interruption drops both at once, so the markers go out at hover speed.
+   */
+  function startCalls() {
+    if (!calls.length) return;
+    const { every, pace, fade } = KNOBS.call;
+    const from = Math.min(...calls.map((c) => c.on));
+    const end = Math.max(...calls.map((c) => c.off));
+    const length = (end - from) * pace;
+    const clickable = 'a, button, dialog, [role="dialog"]';
+    root.style.setProperty('--call-fade', `${fade}ms`);
+
+    let timers: number[] = [];
+    let wait = 0;
+    /** The clickable thing a hovering pointer rests on. Tracked here, not
+     *  read from `:hover`, which a touch screen leaves on whatever was last
+     *  tapped. */
+    let over: Element | null = null;
+
+    const putOut = () => {
+      for (const t of timers) clearTimeout(t);
+      timers = [];
+      delete root.dataset.calling;
+      for (const c of calls) c.n.el.removeAttribute('data-called');
+    };
+    const quiet = () =>
+      !document.hidden &&
+      !over &&
+      !document.querySelector('[aria-expanded="true"], dialog[open]') &&
+      !root.querySelector(':focus-visible');
+    const arm = () => {
+      clearTimeout(wait);
+      wait = window.setTimeout(call, every);
+    };
+    const later = (fn: () => void, at: number) => timers.push(window.setTimeout(fn, at));
+
+    function call() {
+      if (!quiet()) return arm();
+      root.dataset.calling = '';
+      for (const { n, on, off } of calls) {
+        later(() => n.el.setAttribute('data-called', ''), (on - from) * pace);
+        later(() => n.el.removeAttribute('data-called'), (off - from) * pace);
+      }
+      later(() => {
+        putOut();
+        arm();
+      }, length + fade);
+    }
+
+    const stir = () => {
+      putOut();
+      arm();
+    };
+    document.addEventListener('pointerover', (ev) => {
+      const next =
+        ev.pointerType !== 'touch' && ev.target instanceof Element ? ev.target.closest(clickable) : null;
+      if (next || over) stir();
+      over = next;
+    });
+    // Leaving the window lets go of whatever the pointer was on.
+    document.addEventListener('pointerout', (ev) => {
+      if (ev.relatedTarget || !over) return;
+      over = null;
+      stir();
+    });
+    for (const type of ['pointerdown', 'keydown', 'focusin', 'visibilitychange']) {
+      document.addEventListener(type, stir);
+    }
+
+    // The wait for the first call starts as the entrance ends.
+    later(arm, end);
   }
 
   function render() {
@@ -2545,6 +2636,7 @@ export function initDiagram(root: HTMLElement) {
   }
 
   wake();
+  startCalls();
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {

@@ -564,6 +564,7 @@ const fallbackLinks = [
     --marker-size-hexagon: 1.0625rem;
     --marker-stroke: 2; /* a marker's outline, in px */
     --marker-stroke-identity: 2;
+    --marker-lit-scale: 1.25; /* a lit marker's size: hovered, landing or calling */
 
     --link-width: 1.75; /* connector stroke */
     --card-width: 20rem; /* widest a card gets (never more than 90vw) */
@@ -1095,7 +1096,7 @@ const fallbackLinks = [
   /* --- Entrance --------------------------------------------------------- */
 
   /* The map draws itself once, as a trail: markers land along the chain,
-     each lit up in the hover colours until the next one lands, and each
+     each lit up as if hovered until the next one lands, and each
      connector is traced from one to the next. The script sets the
      per-element delays (`--enter-delay`, `--lit-end`, `--enter-duration`)
      and releases the hold only after it has solved the layout, so nothing
@@ -1106,8 +1107,12 @@ const fallbackLinks = [
       animation: node-in var(--dur) var(--ease) var(--enter-delay, 0ms) backwards paused;
     }
 
+    /* It grows in to its lit size (`dot-in`, last so it wins while it runs),
+       then holds it until `--lit-end` and shrinks back (`dot-lit`). */
     .node button svg {
-      animation: dot-in var(--dur) var(--ease) var(--enter-delay, 0ms) backwards paused;
+      animation:
+        dot-lit var(--dur) var(--ease) var(--lit-end, 0ms) backwards paused,
+        dot-in var(--dur) var(--ease) var(--enter-delay, 0ms) backwards paused;
     }
 
     .links :global(.link-line) {
@@ -1128,6 +1133,27 @@ const fallbackLinks = [
     .diagram.is-mounted .node button polygon,
     .diagram.is-mounted .links :global(.link-line) {
       animation-play-state: running;
+    }
+  }
+
+  /* The call to attention: while the page is left alone, the script lights
+     the markers up again, as if hovered, in the entrance's order
+     (`data-called`), growing and fading at `--call-fade` while a call runs
+     (`data-calling`). KNOBS.call sets its rhythm and when it's put out. */
+
+  @media (prefers-reduced-motion: no-preference) {
+    .diagram[data-calling] .node button svg,
+    .diagram[data-calling] .node button polygon {
+      transition-duration: var(--call-fade);
+    }
+
+    .node[data-called] button svg {
+      transform: scale(var(--marker-lit-scale));
+    }
+
+    .node[data-called] button polygon {
+      fill: var(--accent);
+      stroke: var(--accent-ink);
     }
   }
 
@@ -1165,6 +1191,16 @@ const fallbackLinks = [
   @keyframes dot-in {
     from {
       transform: scale(0.7);
+    }
+
+    to {
+      transform: scale(var(--marker-lit-scale));
+    }
+  }
+
+  @keyframes dot-lit {
+    from {
+      transform: scale(var(--marker-lit-scale));
     }
   }
 
@@ -1311,7 +1347,7 @@ const fallbackLinks = [
   .node button:hover svg,
   .node button:focus-visible svg,
   .node button[aria-expanded='true'] svg {
-    transform: scale(1.25);
+    transform: scale(var(--marker-lit-scale));
   }
 
   .node button:hover polygon,

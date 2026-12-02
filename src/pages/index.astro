@@ -1131,6 +1131,22 @@ const fallbackLinks = [
     }
   }
 
+  /* The call to attention: while the page is left alone, the script lights
+     the markers up again in the entrance's order (`data-called`), fading at
+     `--call-fade` while a call runs (`data-calling`). KNOBS.call sets its
+     rhythm and when it's put out. */
+
+  @media (prefers-reduced-motion: no-preference) {
+    .diagram[data-calling] .node button polygon {
+      transition-duration: var(--call-fade);
+    }
+
+    .node[data-called] button polygon {
+      fill: var(--accent);
+      stroke: var(--accent-ink);
+    }
+  }
+
   @keyframes node-in {
     from {
       opacity: 0;

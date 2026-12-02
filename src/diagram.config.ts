@@ -29,6 +29,10 @@ export interface DiagramNode {
   kind: NodeKind;
   /** Marker outline. Floating rings don't have one. */
   shape?: NodeShape;
+  /** A marker left out of diagramChain only: `label` broken over lines,
+   *  which the map falls back to where `label` on one line finds no room,
+   *  as on a narrow phone. */
+  narrowLabel?: string;
   /** Second line under the label — the identity marker's job title. */
   subLabel?: string;
   /** Card contents: a bold opening line, then a paragraph each. */
@@ -149,6 +153,7 @@ export const diagramNodes: DiagramEntry[] = [
     // and the portrait leave room, and hides where they leave none.
     id: 'actuallyexplain',
     label: 'actuallyEXPLAIN',
+    narrowLabel: 'actually\nEXPLAIN',
     fullName: 'actuallyEXPLAIN',
     kind: 'side',
     shape: 'hexagon',

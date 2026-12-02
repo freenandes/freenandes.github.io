@@ -205,10 +205,15 @@ const fallbackLinks = [
                         says what it opens. A short label keeps its full
                         name after it, so a screen reader hears what it's
                         short for and voice control still finds it by what
-                        it shows. */}
+                        it shows. One the script may break over lines
+                        (`data-narrow`) keeps its one-line name. */}
                     <button
                       type="button"
-                      aria-label={node.fullName ? `${node.label} (${node.fullName})` : undefined}
+                      aria-label={
+                        node.fullName && node.fullName !== node.label
+                          ? `${node.label} (${node.fullName})`
+                          : node.narrowLabel && node.label
+                      }
                       aria-expanded="false"
                       aria-controls={node.kind === 'identity' ? videos.intro.id : panelId}
                       aria-haspopup={node.kind === 'identity' ? 'dialog' : undefined}
@@ -225,7 +230,7 @@ const fallbackLinks = [
                       >
                         <polygon points={polygon(node.shape)} />
                       </svg>
-                      <span>{node.label}</span>
+                      <span data-narrow={node.narrowLabel}>{node.label}</span>
                       {node.subLabel && <span>{node.subLabel}</span>}
                     </button>
                   </Heading>

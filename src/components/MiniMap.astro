@@ -122,16 +122,24 @@ const stops = (await getDiagramNodes())
 
   /* The connector: one line from the first marker's centre to the last,
      behind the markers' paper fill. Rows are all one height, so the end
-     markers sit half a row in from either end. */
+     markers sit half a row in from either end.
+
+     A box this thin is rounded to whole screen pixels, so at 150% zoom on a
+     1x screen a 1px line stays 1px. The box is nine lines wide instead, and
+     an SVG mask shows its middle ninth, which the browser draws at any
+     fraction of a pixel, as it does the map's connectors. The box is still
+     rounded, but by a ninth as much once it reaches the line. */
 
   ol::before {
     content: '';
     position: absolute;
     z-index: -1;
     inset: calc(50% / var(--stops)) auto calc(50% / var(--stops))
-      calc((var(--marker-size) - var(--link-width)) / 2);
-    width: var(--link-width);
+      calc((var(--marker-size) - 9 * var(--link-width)) / 2);
+    width: calc(9 * var(--link-width));
     background: var(--link-color);
+    mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 1' preserveAspectRatio='none'><rect x='4' width='1' height='1'/></svg>")
+      0 0 / 100% 100%;
   }
 
   li {
@@ -239,9 +247,10 @@ const stops = (await getDiagramNodes())
        map's labels sit on paper over its connectors. */
 
     ol::before {
-      inset: calc(var(--stop-pad) + (var(--marker-size) - var(--link-width)) / 2) 0 auto;
+      inset: calc(var(--stop-pad) + (var(--marker-size) - 9 * var(--link-width)) / 2) 0 auto;
       width: auto;
-      height: var(--link-width);
+      height: calc(9 * var(--link-width));
+      mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 9' preserveAspectRatio='none'><rect y='4' width='1' height='1'/></svg>");
     }
 
     li:first-child::before,

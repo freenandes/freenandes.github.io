@@ -155,12 +155,13 @@ const jsonLd = [
     <header data-reveal>
       <div>
         <h1>{name}</h1>
-        {/* One line of facts, dot-separated (the dots are CSS). Each part stays
-            whole, so a narrow screen wraps between parts, not mid-phrase. */}
+        {/* One line of facts, dot-separated (the dots are CSS). They flow as
+            plain text, so a narrow screen fills each line before wrapping; the
+            spaces between parts are the break points the dots need. */}
         {
           facts.length > 0 && (
             <p class="meta">
-              {facts.map((part) => <span>{part}</span>)}
+              {facts.map((part, i) => <>{i > 0 && ' '}<span>{part}</span></>)}
             </p>
           )
         }
@@ -359,13 +360,11 @@ const jsonLd = [
     font-weight: var(--weight-semibold);
   }
 
-  header .meta span {
-    display: inline-block;
-  }
-
+  /* The dot hangs on its part, so it never starts a line; the space after it
+     is the one in the markup. */
   header .meta span:not(:last-child)::after {
     content: '·';
-    margin-inline: var(--space-sm);
+    margin-inline-start: var(--space-sm);
   }
 
   .summary {

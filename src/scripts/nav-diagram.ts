@@ -40,7 +40,9 @@ const KNOBS = {
     rulerOverlap: 1,
   },
   /** Space a marker's box (marker plus label, or a ring) keeps from the
-   *  canvas's sides, whatever the margin above. */
+   *  canvas's sides, whatever the margin above. A marker (not a ring) is
+   *  also held this far inside the canvas while it's dragged or pushed, so
+   *  none can be shoved out of reach (`wall`). */
   markerEdge: 16,
   /** Space kept between two markers' boxes (marker plus label). */
   markerGap: {
@@ -739,6 +741,28 @@ export function initDiagram(root: HTMLElement) {
     const lo = Math.max(mx + 6, reach);
     const hi = Math.min(mx + iw - 6, W - reach);
     return lo <= hi ? Math.max(lo, Math.min(hi, x)) : W / 2;
+  }
+
+  /** Holds marker `n`'s box inside the canvas, `KNOBS.markerEdge` clear of
+   *  every edge, as a wall would: it stops there, losing its speed into the
+   *  wall. A ring may lie part way off the canvas. Too big to fit, it's held
+   *  at the middle. */
+  function wall(n: Node) {
+    if (n.floating) return;
+    const half = nodeHalf(n);
+    const edge = KNOBS.markerEdge;
+    const hold = (v: number, reach: number, size: number) =>
+      size - reach < reach ? size / 2 : Math.max(reach, Math.min(size - reach, v));
+    const x = hold(n.x, half.x + edge, W);
+    const y = hold(n.y, half.y + edge, H);
+    if (x !== n.x) {
+      n.x = x;
+      n.vx = 0;
+    }
+    if (y !== n.y) {
+      n.y = y;
+      n.vy = 0;
+    }
   }
 
   /** Space kept between two markers' boxes: `KNOBS.markerGap`, or for a
@@ -2305,6 +2329,7 @@ export function initDiagram(root: HTMLElement) {
         n.x += n.vx;
         n.y += n.vy;
       }
+      wall(n);
       maxMotion = Math.max(maxMotion, Math.abs(n.x - fromX) + Math.abs(n.y - fromY));
     }
     render();
@@ -2721,6 +2746,7 @@ export function initDiagram(root: HTMLElement) {
         n.y = ev.clientY - r.top;
         n.vx = 0;
         n.vy = 0;
+        wall(n);
         const now = performance.now();
         trail.push({ x: n.x, y: n.y, t: now });
         trail = trail.filter((p) => now - p.t <= KNOBS.fling.window);

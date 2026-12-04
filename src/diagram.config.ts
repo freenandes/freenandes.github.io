@@ -33,6 +33,10 @@ export interface DiagramNode {
    *  which the map falls back to where `label` on one line finds no room,
    *  as on a narrow phone. */
   narrowLabel?: string;
+  /** A marker left out of diagramChain only: the id of the chain marker it
+   *  grew out of. A dashed line ties the two, and the entrance lands it
+   *  right after that marker. */
+  tiedTo?: string;
   /** Second line under the label — the identity marker's job title. */
   subLabel?: string;
   /** Card contents: a bold opening line, then a paragraph each. */
@@ -150,10 +154,12 @@ export const diagramNodes: DiagramEntry[] = [
   },
   {
     // Left out of diagramChain, so it lands on its own wherever the chain
-    // and the portrait leave room, and hides where they leave none.
+    // and the portrait leave room, and hides where they leave none. A side
+    // project of my own, so it's tied to my name.
     id: 'actuallyexplain',
     label: 'actuallyEXPLAIN',
     narrowLabel: 'actually\nEXPLAIN',
+    tiedTo: 'pedro',
     fullName: 'actuallyEXPLAIN',
     kind: 'side',
     shape: 'hexagon',
@@ -199,7 +205,8 @@ export const diagramNodes: DiagramEntry[] = [
 /**
  * The line the connectors draw, marker to marker. One open chain: reorder the
  * ids to reroute it. A marker left out is a stray, like the side project: it
- * lands unconnected in the room the chain and the portrait sticker leave, and
+ * lands off the chain in the room the chain and the portrait sticker leave
+ * (tied to a chain marker by a dashed line, if it names one in `tiedTo`), and
  * stays hidden where they leave none. The mini-map follows the same order,
  * skipping the markers that have no page.
  */

@@ -706,13 +706,18 @@ export function initDiagram(root: HTMLElement) {
     return pts;
   }
 
-  function measureDotOffsets() {
-    for (const n of nodes) {
+  /** How far each marker's dot sits below its box's centre, where the
+   *  connectors and ties meet it. Measured in layout pixels, whatever scale
+   *  the marker is drawn at just then, and again whenever its label changes
+   *  (a stray's broken over lines is taller, so its dot sits higher). */
+  function measureDotOffsets(which: Node[] = nodes) {
+    for (const n of which) {
       const dot = n.el.querySelector('button svg');
       if (!dot) continue;
       const nr = n.el.getBoundingClientRect();
       const dr = dot.getBoundingClientRect();
-      n.dotDy = dr.top + dr.height / 2 - (nr.top + nr.height / 2);
+      const scale = nr.height ? n.el.offsetHeight / nr.height : 1;
+      n.dotDy = (dr.top + dr.height / 2 - (nr.top + nr.height / 2)) * scale;
     }
   }
 
@@ -1424,10 +1429,14 @@ export function initDiagram(root: HTMLElement) {
       const aim = blendWithConfig(n, landscape, rnd, KNOBS.stray.lean);
       const tx = mx + aim.x * iw;
       const ty = my + aim.y * ih;
-      if (n.labels) n.labels.el.textContent = n.labels.wide;
+      if (n.labels) {
+        n.labels.el.textContent = n.labels.wide;
+        measureDotOffsets([n]);
+      }
       let spot = clearSpot(n, tx, ty);
       if (!spot && n.labels) {
         n.labels.el.textContent = n.labels.narrow;
+        measureDotOffsets([n]);
         spot = clearSpot(n, tx, ty);
       }
       n.unplaced = !spot;

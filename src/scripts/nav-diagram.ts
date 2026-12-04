@@ -83,9 +83,10 @@ const KNOBS = {
    *  `draw` to trace, and the next marker lands as it ends. A marker shows lit,
    *  as if hovered (colours and `--marker-lit-scale` in index.astro), until `litHold` after the next one lands (the last, after a connector's
    *  time), then fades.
-   *  The strays land `lineLag` after the chain marker `strayAfter` names, lit
-   *  like it, one `step` apart, and the trail holds `strayPause` there before
-   *  going on (they land after the trail, if it names none); the
+   *  A stray lands `lineLag` after the chain marker it's tied to (`tiedTo` in
+   *  the config), lit like it, with its tie fading in over `draw`, those tied
+   *  to one marker `step` apart, and the trail holds `strayPause` there
+   *  before going on; an untied stray lands after the trail. The
    *  floating rings land `ringStep` apart. The drawings from src/assets/decor/
    *  run alongside, from `drawingGap` after the entrance starts (or once the
    *  map is at rest, if later), `drawingStep` apart, in `decorOrder`. */
@@ -95,7 +96,6 @@ const KNOBS = {
     lineLag: 50,
     draw: 220,
     litHold: 250,
-    strayAfter: 'peak-systems-at-percona',
     strayPause: 350,
     ringStep: 60,
     drawingGap: 0,
@@ -169,17 +169,22 @@ const KNOBS = {
    *  lands anywhere on the canvas they leave room, at the free spot on a grid
    *  `step` apart nearest a random one, which leans `lean` of the way toward
    *  the spot it was authored to prefer. Free means its box is `roomy.line`
-   *  clear of every connector, `roomy.edge` of the canvas's sides, and as
+   *  clear of every connector and the other strays' ties, `roomy.edge` of the canvas's sides, and as
    *  clear of the markers as they keep of each other; failing that, only as
    *  clear as `tight` asks, about what the post-its keep. With no spot even
    *  then, it stays hidden, and so do the decorations, except `decorAlways`,
    *  so none shows in its place. It gives way to the chain's markers, keeping
    *  `tight.marker` from them, and after a drag it glides to the nearest free
    *  spot if it's left on a connector or a marker. The rings give way to it
-   *  outright, to the nearest spot `tight.marker` clear of it. */
+   *  outright, to the nearest spot `tight.marker` clear of it. A stray tied
+   *  to a chain marker takes a spot where its tie, straight, crosses no
+   *  connector or other tie and keeps `tie` clear of the other markers, the sticker and
+   *  the ruler, if there's any; failing that, any free one. The rings may
+   *  lie across a tie. */
   stray: {
     roomy: { line: 32, edge: 16 },
     tight: { line: 8, edge: 8, marker: 8 },
+    tie: 12,
     step: 8,
     lean: 0.25,
   },
@@ -362,6 +367,20 @@ export function initDiagram(root: HTMLElement) {
   // out sequentially and the connectors read as one line. The markers left
   // out of it (strays) and the floating rings are laid out separately.
   const strays = nodes.filter((n) => n.stray);
+
+  // A dashed line from each stray to the chain marker it's tied to (`tiedTo`
+  // in the config). It takes no part in the layout's forces: the stray picks
+  // a spot it can reach cleanly (`tieClear()`), and the drawings keep off it
+  // as off a connector. The rings may lie across it.
+  const ties = strays.flatMap((b) => {
+    const a = b.cfg.tiedTo ? byId.get(b.cfg.tiedTo) : undefined;
+    if (!a || !chain.includes(a)) return [];
+    const line = document.createElementNS(SVG_NS, 'path');
+    line.setAttribute('class', 'tie-line');
+    line.setAttribute('fill', 'none');
+    svgEl.appendChild(line);
+    return [{ a, b, line }];
+  });
 
   /** Who gives way when two boxes meet: a ring to any marker, a stray to the
    *  chain's markers. */
@@ -828,6 +847,25 @@ export function initDiagram(root: HTMLElement) {
     return px < 0 ? -mag : mag;
   }
 
+  /** A wavy connector from (ax, ay) to (bx, by), as the points it's drawn
+   *  through. */
+  function wavePoints(ax: number, ay: number, bx: number, by: number, s: EdgeShape) {
+    const dx = bx - ax;
+    const dy = by - ay;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len;
+    const ny = dx / len;
+    const waves = s.points.length;
+    const amp = Math.abs(s.points[0].off);
+    const phase = s.points[0].off >= 0 ? 0 : Math.PI;
+    const segs = Math.max(48, waves * 18);
+    return Array.from({ length: segs + 1 }, (_, i) => {
+      const t = i / segs;
+      const off = Math.sin(t * Math.PI * waves + phase) * amp;
+      return { x: ax + dx * t + nx * off, y: ay + dy * t + ny * off };
+    });
+  }
+
   function edgePath(e: { a: Node; b: Node; shape: EdgeShape }): string {
     const ax = e.a.x;
     const ay = e.a.y + e.a.dotDy;
@@ -845,19 +883,9 @@ export function initDiagram(root: HTMLElement) {
     const wp = [{ t: 0, off: 0 }, ...sorted, { t: 1, off: 0 }];
 
     if (s.kind === 'wave') {
-      const waves = s.points.length;
-      const amp = Math.abs(s.points[0].off);
-      const phase = s.points[0].off >= 0 ? 0 : Math.PI;
-      const segs = Math.max(48, waves * 18);
-      let wd = `M ${ax.toFixed(1)} ${ay.toFixed(1)}`;
-      for (let i = 1; i <= segs; i++) {
-        const t = i / segs;
-        const off = Math.sin(t * Math.PI * waves + phase) * amp;
-        const x = ax + dx * t + nx * off;
-        const y = ay + dy * t + ny * off;
-        wd += ` L ${x.toFixed(1)} ${y.toFixed(1)}`;
-      }
-      return wd;
+      return wavePoints(ax, ay, bx, by, s)
+        .map((p, i) => `${i ? 'L' : 'M'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
+        .join(' ');
     }
 
     let d = `M ${ax.toFixed(1)} ${ay.toFixed(1)}`;
@@ -1196,13 +1224,67 @@ export function initDiagram(root: HTMLElement) {
     return { ...ink, x: frame.left - canvas.left + ink.x, y: frame.top - canvas.top + ink.y };
   }
 
-  /** What a stray's spot is checked against: the connectors, and the
-   *  sticker and the ruler, which never move. */
-  function strayObstacles() {
-    return { polys: edges.map(edgePolyline), fixed: [stickerBox(), rulerBox()] };
+  /** Whether stray `n` at (x, y) can be tied to its chain marker by a
+   *  straight line that crosses no connector or other tie (`traces`) and
+   *  keeps `KNOBS.stray.tie` clear of every other marker that's showing, the
+   *  sticker and the ruler. An untied stray always can. */
+  function tieClear(
+    n: Node,
+    x: number,
+    y: number,
+    traces: ReturnType<typeof edgeTraces>,
+    fixed: ReturnType<typeof strayObstacles>['fixed'],
+  ) {
+    const tie = ties.find((t) => t.b === n);
+    if (!tie) return true;
+    const { a } = tie;
+    const line = [
+      { x: a.ax, y: a.ay + a.dotDy },
+      { x, y: y + n.dotDy },
+    ];
+    if (traces.some((poly) => countPolylineCrossings(line, poly) > 0)) return false;
+    const gap = KNOBS.stray.tie;
+    for (const o of nodes) {
+      if (o === n || o === a || o.floating || o.unplaced) continue;
+      if (nearLine(nodeHalf(o), o.ax, o.ay, [line], gap)) return false;
+    }
+    return fixed.every((b) => !b || !nearLine({ x: b.halfX, y: b.halfY }, b.x, b.y, [line], gap));
   }
 
-  /** Whether stray `n` at (x, y) is clear, by `room`, of the connectors, the
+  /** The ties of the strays other than `n` that are showing, as lines. */
+  function otherTies(n: Node) {
+    return ties
+      .filter((t) => t.b !== n && !t.b.unplaced)
+      .map(({ a, b }) => [
+        { x: a.ax, y: a.ay + a.dotDy },
+        { x: b.ax, y: b.ay + b.dotDy },
+      ]);
+  }
+
+  /** What stray `n`'s spot is checked against: the connectors, the other
+   *  strays' ties, and the sticker and the ruler, which never move. */
+  function strayObstacles(n: Node) {
+    return {
+      polys: [...edges.map(edgePolyline), ...otherTies(n)],
+      fixed: [stickerBox(), rulerBox()],
+    };
+  }
+
+  /** The connectors as drawn, at their anchors (edgePolyline() takes a wave
+   *  by its crests alone, which a line across it can slip between), and the
+   *  other strays' ties: what stray `n`'s tie may not cross. */
+  function edgeTraces(n: Node) {
+    return [
+      ...edges.map((e) =>
+        e.shape.kind === 'wave' && e.shape.points.length
+          ? wavePoints(e.a.ax, e.a.ay + e.a.dotDy, e.b.ax, e.b.ay + e.b.dotDy, e.shape)
+          : edgePolyline(e),
+      ),
+      ...otherTies(n),
+    ];
+  }
+
+  /** Whether stray `n` at (x, y) is clear, by `room`, of the lines, the
    *  other markers that are showing, the sticker and the ruler, with `slack`
    *  to spare. */
   function strayFits(
@@ -1233,14 +1315,20 @@ export function initDiagram(root: HTMLElement) {
     return !nearLine(half, x, y, polys, room.line + slack);
   }
 
-  /** The free spot for stray `n` nearest (tx, ty): a roomy one if there's
-   *  any, else a tight one, else null. It keeps a couple of pixels to spare,
-   *  so a stray that comes to rest a hair off it still counts as clear. */
+  /** The free spot for stray `n` nearest (tx, ty): a roomy one with a clear
+   *  tie if there's any, else a tight one with a clear tie, else the same
+   *  with any tie, else null. It keeps a couple of pixels to spare, so a
+   *  stray that comes to rest a hair off it still counts as clear. */
   function clearSpot(n: Node, tx: number, ty: number) {
     const half = nodeHalf(n);
-    const obstacles = strayObstacles();
+    const obstacles = strayObstacles(n);
     const step = KNOBS.stray.step;
-    for (const tight of [false, true]) {
+    const tied = ties.some((t) => t.b === n);
+    const traces = tied ? edgeTraces(n) : [];
+    const passes = (tied ? [true, false] : [false]).flatMap((tie) =>
+      [false, true].map((tight) => ({ tie, tight })),
+    );
+    for (const { tie, tight } of passes) {
       const room = strayRoom(tight);
       let best: { x: number; y: number } | null = null;
       let bestD = Infinity;
@@ -1248,6 +1336,7 @@ export function initDiagram(root: HTMLElement) {
         for (let x = half.x + room.edge; x <= W - half.x - room.edge; x += step) {
           const d = (x - tx) ** 2 + (y - ty) ** 2;
           if (d >= bestD || !strayFits(n, x, y, room, obstacles, 2)) continue;
+          if (tie && !tieClear(n, x, y, traces, obstacles.fixed)) continue;
           best = { x, y };
           bestD = d;
         }
@@ -1380,10 +1469,10 @@ export function initDiagram(root: HTMLElement) {
    *  go. One with nowhere free to go stays put. */
   function keepStraysClear() {
     let far = 0;
-    const obstacles = strayObstacles();
     const room = strayRoom(true);
     for (const n of strays) {
-      if (n.unplaced || n.dragging || strayFits(n, n.ax, n.ay, room, obstacles)) continue;
+      if (n.unplaced || n.dragging) continue;
+      if (strayFits(n, n.ax, n.ay, room, strayObstacles(n))) continue;
       const spot = clearSpot(n, n.ax, n.ay);
       if (!spot) continue;
       far = Math.max(far, Math.hypot(spot.x - n.ax, spot.y - n.ay));
@@ -1525,7 +1614,8 @@ export function initDiagram(root: HTMLElement) {
     if (rule) blocks.push(rule);
     // Closer together than the gap, so no connector slips between two of them.
     const step = gap / 2;
-    const points = edges.flatMap(({ line }) =>
+    const lines = [...edges, ...ties.filter((t) => !t.b.unplaced)];
+    const points = lines.flatMap(({ line }) =>
       Array.from({ length: Math.ceil(line.getTotalLength() / step) + 1 }, (_, i) =>
         line.getPointAtLength(i * step),
       ),
@@ -1826,8 +1916,8 @@ export function initDiagram(root: HTMLElement) {
   /**
    * Times the one-off entrance and releases it (see the `is-mounted` rules in
    * index.astro). Markers land along the chain from its end, each connector
-   * traces from the marker that landed first to the one after it, the strays
-   * join where `strayAfter` says, and the decorative rings come in last. The
+   * traces from the marker that landed first to the one after it, each stray
+   * joins after the marker it's tied to, and the decorative rings come in last. The
    * drawings run alongside (settleDecor() times them from `drawingsFrom`).
    */
   function startEntrance() {
@@ -1848,8 +1938,8 @@ export function initDiagram(root: HTMLElement) {
       delays.set(n, t);
       n.el.style.setProperty('--enter-delay', `${t}ms`);
       t += i === 0 ? STEP : link;
-      // The trail waits while the strays land beside the marker they follow.
-      if (n.id === KNOBS.entrance.strayAfter && strays.length) t += KNOBS.entrance.strayPause;
+      // The trail waits while the strays tied to it land.
+      if (ties.some((tie) => tie.a === n)) t += KNOBS.entrance.strayPause;
     });
     // Lit until a while after the next marker lands; the last, after a link's time.
     trail.forEach((n, i) => {
@@ -1859,16 +1949,24 @@ export function initDiagram(root: HTMLElement) {
       calls.push({ n, on: delays.get(n)!, off: end + LIT_HOLD });
     });
 
-    const after = trail.find((n) => n.id === KNOBS.entrance.strayAfter);
-    const strayBase = after ? delays.get(after)! + EDGE_LAG : t;
-    strays.forEach((n, i) => {
-      const at = strayBase + i * STEP;
+    // Each stray after the marker it's tied to, an untied one after the trail.
+    const landed = new Map<Node | null, number>();
+    let strayEnd: number = t;
+    for (const n of strays) {
+      const tie = ties.find((tie) => tie.b === n);
+      const from = tie?.a ?? null;
+      const i = landed.get(from) ?? 0;
+      landed.set(from, i + 1);
+      const at = (from ? delays.get(from)! + EDGE_LAG : t) + i * STEP;
       n.el.style.setProperty('--enter-delay', `${at}ms`);
       n.el.style.setProperty('--lit-end', `${at + link + LIT_HOLD}ms`);
       calls.push({ n, on: at, off: at + link + LIT_HOLD });
-    });
+      tie?.line.style.setProperty('--enter-delay', `${at}ms`);
+      tie?.line.style.setProperty('--enter-duration', `${DRAW}ms`);
+      strayEnd = Math.max(strayEnd, at + STEP);
+    }
 
-    const ringBase = Math.max(t, strayBase + strays.length * STEP);
+    const ringBase = Math.max(t, strayEnd);
     let ring = 0;
     for (const n of nodes) {
       if (!n.floating) continue;
@@ -1971,6 +2069,10 @@ export function initDiagram(root: HTMLElement) {
     }
     for (const e of edges) {
       e.line.setAttribute('d', edgePath(e));
+    }
+    for (const { a, b, line } of ties) {
+      line.toggleAttribute('data-unplaced', b.unplaced);
+      line.setAttribute('d', edgePath({ a, b, shape: { kind: 'straight', points: [] } }));
     }
   }
 

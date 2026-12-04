@@ -50,6 +50,15 @@ export async function getDiagramNodes(): Promise<DiagramNode[]> {
       throw new Error(`diagram.config.ts: diagramChain lists "${id}", but no node has that id.`);
     }
   }
+  for (const node of diagramNodes) {
+    if (!node.tiedTo) continue;
+    if (diagramChain.includes(node.id) || !diagramChain.includes(node.tiedTo)) {
+      throw new Error(
+        `diagram.config.ts: "${node.id}" is tied to "${node.tiedTo}", but only a marker ` +
+          'left out of diagramChain can be tied, and only to one in it.'
+      );
+    }
+  }
   return nodes;
 }
 

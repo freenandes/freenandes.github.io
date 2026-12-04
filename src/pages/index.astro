@@ -572,6 +572,12 @@ const fallbackLinks = [
     --marker-lit-scale: 1.25; /* a lit marker's size: hovered, landing or calling */
 
     --link-width: 1.75; /* connector stroke */
+
+    /* The dashed tie from the side project to the marker it's tied to
+       (`tiedTo` in diagram.config.ts): stroke, dash and gap, colour. */
+    --tie-width: 1.5;
+    --tie-dash: 5 6;
+    --tie-ink: var(--ink-faint);
     --card-width: 20rem; /* widest a card gets (never more than 90vw) */
     --ring-turn: 30s; /* one full turn of a floating ring */
 
@@ -1092,6 +1098,17 @@ const fallbackLinks = [
     stroke-linejoin: round;
   }
 
+  .links :global(.tie-line) {
+    stroke: var(--tie-ink);
+    stroke-width: var(--tie-width);
+    stroke-dasharray: var(--tie-dash);
+    stroke-linecap: round;
+  }
+
+  .links :global(.tie-line[data-unplaced]) {
+    display: none;
+  }
+
   /* Grouping only: no box, so markers still position against `.diagram`. */
 
   .run {
@@ -1129,6 +1146,12 @@ const fallbackLinks = [
       animation-name: edge-draw-back;
     }
 
+    /* Dashed, so it fades in with its stray instead of tracing. */
+    .links :global(.tie-line) {
+      animation: node-in var(--enter-duration, var(--dur)) var(--ease) var(--enter-delay, 0ms)
+        backwards paused;
+    }
+
     .node button polygon {
       animation: node-lit var(--dur) var(--ease) var(--lit-end, 0ms) backwards paused;
     }
@@ -1136,7 +1159,8 @@ const fallbackLinks = [
     .diagram.is-mounted .node,
     .diagram.is-mounted .node button svg,
     .diagram.is-mounted .node button polygon,
-    .diagram.is-mounted .links :global(.link-line) {
+    .diagram.is-mounted .links :global(.link-line),
+    .diagram.is-mounted .links :global(.tie-line) {
       animation-play-state: running;
     }
   }

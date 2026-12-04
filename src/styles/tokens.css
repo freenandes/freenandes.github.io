@@ -21,6 +21,7 @@
      in astro.config.mjs (`fonts`), and <Font> in Base.astro sets these two. */
   --font-sans: var(--font-next);
   --font-mono: var(--font-mono-face);
+  --weight-thin: 320;
   --weight-regular: 380;
   --weight-medium: 480;
   --weight-semibold: 580;

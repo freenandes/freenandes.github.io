@@ -322,11 +322,44 @@ main > section {
 
 .prose blockquote {
   font-size: var(--step-1);
-  font-style: italic;
   line-height: var(--leading-snug);
-  border-inline-start: 0.1875em solid var(--line-strong);
-  padding: var(--space-sm) 0 var(--space-sm) var(--space-md);
-  color: var(--ink-2);
+  border-inline-start: 0.25em solid var(--accent);
+  padding-left: var(--space-md);
+  padding-bottom: var(--space-xs);
+  margin-block: var(--space-lg);
+  color: var(--ink);
+  font-weight: var(--weight-thin);
+}
+
+/* How far a quote's text sits from its bar's outer edge, so its source in the
+   figcaption lines up with it. Registered as a length so the figure works it
+   out at its own size: left as ems, the smaller caption would shrink it. */
+@property --quote-inset {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0;
+}
+
+.prose figure:has(> blockquote) {
+  --quote-inset: calc(0.25 * var(--step-1) + var(--space-md));
+
+  margin-block: var(--space-lg);
+}
+
+.prose figure > blockquote {
+  margin-block: 0;
+}
+
+.prose figure > blockquote + figcaption {
+  margin-block: var(--space-md) 0;
+  padding-inline-start: var(--quote-inset);
+  text-align: start;
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--ink-3);
 }
 
 .prose img,

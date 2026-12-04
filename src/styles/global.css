@@ -331,6 +331,9 @@ main > section {
   font-weight: var(--weight-thin);
 }
 
+/* How far a quote's text sits from its bar's outer edge, so its source in the
+   figcaption lines up with it. Registered as a length so the figure works it
+   out at its own size: left as ems, the smaller caption would shrink it. */
 @property --quote-inset {
   syntax: '<length>';
   inherits: true;

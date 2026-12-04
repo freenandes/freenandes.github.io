@@ -33,6 +33,11 @@ const KNOBS = {
      *  or a tablet held sideways spreads the map across more of its width.
      *  From `to` up, `x` alone decides. */
     landscapeX: { from: 1000, min: 36, to: 1440, max: 160 },
+    /** How much of the lowest marker's box may hang over the ruler on a tall
+     *  phone, as a share of its half-height, scaled by `narrowness()`: 0 keeps
+     *  the whole box above the ruler, 1 lets its lower half lie across it, so
+     *  the chain spends the height the ruler would otherwise hold back. */
+    rulerOverlap: 1,
   },
   /** Space a marker's box (marker plus label, or a ring) keeps from the
    *  canvas's sides, whatever the margin above. */
@@ -501,9 +506,17 @@ export function initDiagram(root: HTMLElement) {
       mx = Math.min(mx, lx.min + t * (lx.max - lx.min));
     }
     const my = Math.max(y.min, Math.min((y.base + y.narrow * narrow) * H, y.max));
-    // The bottom margin holds even the tallest marker's box clear of the ruler.
-    const tallest = Math.max(...nodes.filter((n) => !n.floating).map((n) => nodeHalf(n).y));
-    const bottom = Math.max(my, rulerReach() + tallest + KNOBS.decor.gap);
+    // The bottom margin holds the lowest marker's box clear of the ruler: any
+    // marker's sideways, where the chain's bends can bring any one down, but
+    // only the chain's ends' upright, where they're the lowest. A tall phone
+    // lets part of that box lie across the ruler (`rulerOverlap`), so the map
+    // isn't held higher at the foot than at the head.
+    const lowest = viewportLandscape()
+      ? nodes.filter((n) => !n.floating)
+      : [chain[0], chain[chain.length - 1]].filter(Boolean);
+    const tallest = Math.max(0, ...lowest.map((n) => nodeHalf(n).y));
+    const hang = tallest * KNOBS.inset.rulerOverlap * narrow;
+    const bottom = Math.max(my, rulerReach() + tallest - hang + KNOBS.decor.gap);
     return { mx, my, iw: Math.max(1, W - 2 * mx), ih: Math.max(1, H - my - bottom) };
   }
 

@@ -37,6 +37,11 @@ export interface DiagramNode {
    *  grew out of. A dashed line ties the two, and the entrance lands it
    *  right after that marker. */
   tiedTo?: string;
+  /** A marker left out of diagramChain only: it may stay hidden where it
+   *  finds no room, as on a narrow phone, without taking the decorations
+   *  with it. Without this, a stray with no room hides them (all but
+   *  `decorAlways`), so none shows in its place. */
+  optional?: boolean;
   /** Second line under the label — the identity marker's job title. */
   subLabel?: string;
   /** Card contents: a bold opening line, then a paragraph each. */
@@ -175,6 +180,29 @@ export const diagramNodes: DiagramEntry[] = [
       'actuallyEXPLAIN explaining a recursive query: the SQL on the left with its WITH RECURSIVE block highlighted, its steps drawn as a diagram of boxes, and a side panel defining WITH / CTE, with a link to the PostgreSQL docs.',
     portrait: { x: 0.8, y: 0.38 },
     landscape: { x: 0.84, y: 0.8 },
+  },
+  {
+    // A second side project, after actuallyEXPLAIN: it lands only once that
+    // one has, and gives way where there's no room for both.
+    id: 'tree-test',
+    label: 'Tree Test',
+    narrowLabel: 'Tree\nTest',
+    fullName: 'Tree Test template',
+    tiedTo: 'pedro',
+    optional: true,
+    kind: 'side',
+    shape: 'hexagon',
+    tagline: 'Tree Test template',
+    lines: [
+      'Open-source side project: a free tree test template that is a single, plain, customizable HTML file that just works when you actually need it.',
+    ],
+    links: [
+      { label: 'GitHub', href: 'https://github.com/freenandes/tree-test/', external: true },
+    ],
+    preview:
+      'A tree test for KeepSafe, a made-up backup tool, on task 1 of 4: where would you go to restore yesterday’s backup? The participant is inside Commands, config, retention, choosing between show policy and set policy, with buttons for Not sure where I’d go and I’d find it here.',
+    portrait: { x: 0.2, y: 0.38 },
+    landscape: { x: 0.2, y: 0.2 },
   },
   {
     id: 'float-1',

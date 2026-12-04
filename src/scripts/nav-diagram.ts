@@ -85,11 +85,15 @@ const KNOBS = {
    *  time), then fades.
    *  A stray lands `lineLag` after the chain marker it's tied to (`tiedTo` in
    *  the config), lit like it, with its tie fading in over `draw`, those tied
-   *  to one marker `step` apart, and the trail holds `strayPause` there
-   *  before going on; an untied stray lands after the trail. The
+   *  to one marker `step` apart, and the trail holds `strayPause` there,
+   *  and a `step` more for each one after the first, before going on; an
+   *  untied stray lands after the trail. The
    *  floating rings land `ringStep` apart. The drawings from src/assets/decor/
    *  run alongside, from `drawingGap` after the entrance starts (or once the
-   *  map is at rest, if later), `drawingStep` apart, in `decorOrder`. */
+   *  map is at rest, if later), `drawingStep` apart, in `decorOrder`. Every
+   *  marker and ring drifts into place as it lands, from `settle` px off
+   *  (picked per marker from the range) in a random direction, easing out
+   *  over `settleTime` ms, with its connectors and ties held to it. */
   entrance: {
     first: 40,
     step: 150,
@@ -98,6 +102,8 @@ const KNOBS = {
     litHold: 250,
     strayPause: 350,
     ringStep: 60,
+    settle: [5, 12],
+    settleTime: 600,
     drawingGap: 0,
     drawingStep: 200,
   },
@@ -173,11 +179,13 @@ const KNOBS = {
    *  clear of the markers as they keep of each other; failing that, only as
    *  clear as `tight` asks, about what the post-its keep. With no spot even
    *  then, it stays hidden, and so do the decorations, except `decorAlways`,
-   *  so none shows in its place. It gives way to the chain's markers, keeping
+   *  so none shows in its place; one marked `optional` in the config hides
+   *  alone, and lands only once every stray before it in the config has.
+   *  Strays land in the config's order. It gives way to the chain's markers, keeping
    *  `tight.marker` from them, and after a drag it glides to the nearest free
    *  spot if it's left on a connector or a marker. The rings give way to it
    *  outright, to the nearest spot `tight.marker` clear of it. A stray tied
-   *  to a chain marker takes a spot where its tie, straight, crosses no
+   *  to a chain marker takes a spot where its tie, in its shape, crosses no
    *  connector or other tie and keeps `tie` clear of the other markers, the sticker and
    *  the ruler, if there's any; failing that, any free one. The rings may
    *  lie across a tie. */
@@ -188,8 +196,16 @@ const KNOBS = {
     step: 8,
     lean: 0.25,
   },
+  /** The shapes the ties take, one each, shuffled once per page load as the
+   *  chain's connectors are: straight, or jagged with two corners (as far
+   *  off the line as `jag` allows). More ties than shapes go round again. */
+  tieShapes: ['straight', 'jagged'],
   /** Pointer travel before a press on a marker becomes a drag. */
   dragThreshold: 6,
+  /** A dragged marker let go while moving carries on a little: as far as
+   *  it would go in `carry` ms at the speed of the last `window` ms of the
+   *  drag, `max` px at most, and glides to rest there. */
+  fling: { carry: 60, max: 40, window: 100 },
   /** Quiet time after a resize before the full re-layout runs. */
   resizeSettle: 220,
 } as const;
@@ -229,6 +245,12 @@ type Node = {
   ay: number;
 
   dotDy: number;
+  /** How far it's drawn off its spot while it drifts in (`KNOBS.entrance`),
+   *  and from when; null once it's in place. */
+  drift: { x: number; y: number; from: number } | null;
+  /** That offset now, which render() adds to the marker and its lines. */
+  ox: number;
+  oy: number;
 
   floating: boolean;
   /** Left out of the chain: placed apart (placeStrays), and hidden while
@@ -332,6 +354,9 @@ export function initDiagram(root: HTMLElement) {
       ax: 0,
       ay: 0,
       dotDy: 0,
+      drift: null,
+      ox: 0,
+      oy: 0,
       floating: cfg.kind === 'floating',
       stray: cfg.kind !== 'floating' && !diagramChain.includes(cfg.id),
       unplaced: false,
@@ -369,9 +394,10 @@ export function initDiagram(root: HTMLElement) {
   const strays = nodes.filter((n) => n.stray);
 
   // A dashed line from each stray to the chain marker it's tied to (`tiedTo`
-  // in the config). It takes no part in the layout's forces: the stray picks
-  // a spot it can reach cleanly (`tieClear()`), and the drawings keep off it
-  // as off a connector. The rings may lie across it.
+  // in the config), shaped like a connector (`KNOBS.tieShapes`). It takes no
+  // part in the layout's forces: the stray picks a spot it can reach cleanly
+  // (`tieClear()`), and the drawings keep off it as off a connector. The
+  // rings may lie across it.
   const ties = strays.flatMap((b) => {
     const a = b.cfg.tiedTo ? byId.get(b.cfg.tiedTo) : undefined;
     if (!a || !chain.includes(a)) return [];
@@ -379,7 +405,8 @@ export function initDiagram(root: HTMLElement) {
     line.setAttribute('class', 'tie-line');
     line.setAttribute('fill', 'none');
     svgEl.appendChild(line);
-    return [{ a, b, line }];
+    const shape: EdgeShape = { kind: 'straight', points: [] };
+    return [{ a, b, line, shape }];
   });
 
   /** Who gives way when two boxes meet: a ring to any marker, a stray to the
@@ -582,6 +609,16 @@ export function initDiagram(root: HTMLElement) {
     }
   }
 
+  /** Deals the ties their shapes (`KNOBS.tieShapes`). */
+  function generateTieShapes() {
+    const kinds = [...KNOBS.tieShapes];
+    shuffleInPlace(kinds);
+    ties.forEach((tie, i) => {
+      const kind = kinds[i % kinds.length];
+      tie.shape = kind === 'jagged' ? { kind, points: makeJaggedPoints(2) } : { kind, points: [] };
+    });
+  }
+
   function shuffleInPlace<T>(arr: T[]) {
     for (let i = arr.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -627,8 +664,9 @@ export function initDiagram(root: HTMLElement) {
     return pts;
   }
 
-  function makeJaggedPoints(): { t: number; off: number }[] {
-    const count = 2 + Math.floor(Math.random() * 2);
+  /** A jagged connector's corners: `count` of them, two or three at random
+   *  unless it's given. */
+  function makeJaggedPoints(count = 2 + Math.floor(Math.random() * 2)): { t: number; off: number }[] {
     const baseAmp = 0.05 + Math.random() * 0.03;
     const SPREAD = 0.5;
     const centers: number[] = [];
@@ -867,10 +905,10 @@ export function initDiagram(root: HTMLElement) {
   }
 
   function edgePath(e: { a: Node; b: Node; shape: EdgeShape }): string {
-    const ax = e.a.x;
-    const ay = e.a.y + e.a.dotDy;
-    const bx = e.b.x;
-    const by = e.b.y + e.b.dotDy;
+    const ax = e.a.x + e.a.ox;
+    const ay = e.a.y + e.a.oy + e.a.dotDy;
+    const bx = e.b.x + e.b.ox;
+    const by = e.b.y + e.b.oy + e.b.dotDy;
     const dx = bx - ax;
     const dy = by - ay;
     const len = Math.hypot(dx, dy) || 1;
@@ -1002,23 +1040,27 @@ export function initDiagram(root: HTMLElement) {
   }
 
   function edgePolyline(e: { a: Node; b: Node; shape: EdgeShape }): { x: number; y: number }[] {
-    const ax = e.a.ax;
-    const ay = e.a.ay + e.a.dotDy;
-    const bx = e.b.ax;
-    const by = e.b.ay + e.b.dotDy;
+    return shapePolyline(e.a.ax, e.a.ay + e.a.dotDy, e.b.ax, e.b.ay + e.b.dotDy, e.shape);
+  }
+
+  /** A connector shaped `shape` from (ax, ay) to (bx, by), as a polyline
+   *  (a wave by its crests alone). */
+  function shapePolyline(
+    ax: number, ay: number, bx: number, by: number, shape: EdgeShape,
+  ): { x: number; y: number }[] {
     const dx = bx - ax;
     const dy = by - ay;
     const len = Math.hypot(dx, dy) || 1;
     const nx = -dy / len;
     const ny = dx / len;
-    const sorted = e.shape.points.slice().sort((p, q) => p.t - q.t);
+    const sorted = shape.points.slice().sort((p, q) => p.t - q.t);
     const wp = [{ t: 0, off: 0 }, ...sorted, { t: 1, off: 0 }];
     const pts: { x: number; y: number }[] = [];
-    if (e.shape.kind === 'straight' || wp.length === 2) {
+    if (shape.kind === 'straight' || wp.length === 2) {
       pts.push({ x: ax, y: ay }, { x: bx, y: by });
       return pts;
     }
-    const jagged = e.shape.kind === 'jagged';
+    const jagged = shape.kind === 'jagged';
     for (const p of wp) {
       const off = jagged ? jaggedOffPx(p.off, len) : p.off;
       pts.push({ x: ax + dx * p.t + nx * off, y: ay + dy * p.t + ny * off });
@@ -1225,7 +1267,7 @@ export function initDiagram(root: HTMLElement) {
   }
 
   /** Whether stray `n` at (x, y) can be tied to its chain marker by a
-   *  straight line that crosses no connector or other tie (`traces`) and
+   *  tie in its shape that crosses no connector or other tie (`traces`) and
    *  keeps `KNOBS.stray.tie` clear of every other marker that's showing, the
    *  sticker and the ruler. An untied stray always can. */
   function tieClear(
@@ -1238,10 +1280,7 @@ export function initDiagram(root: HTMLElement) {
     const tie = ties.find((t) => t.b === n);
     if (!tie) return true;
     const { a } = tie;
-    const line = [
-      { x: a.ax, y: a.ay + a.dotDy },
-      { x, y: y + n.dotDy },
-    ];
+    const line = shapePolyline(a.ax, a.ay + a.dotDy, x, y + n.dotDy, tie.shape);
     if (traces.some((poly) => countPolylineCrossings(line, poly) > 0)) return false;
     const gap = KNOBS.stray.tie;
     for (const o of nodes) {
@@ -1255,10 +1294,7 @@ export function initDiagram(root: HTMLElement) {
   function otherTies(n: Node) {
     return ties
       .filter((t) => t.b !== n && !t.b.unplaced)
-      .map(({ a, b }) => [
-        { x: a.ax, y: a.ay + a.dotDy },
-        { x: b.ax, y: b.ay + b.dotDy },
-      ]);
+      .map(edgePolyline);
   }
 
   /** What stray `n`'s spot is checked against: the connectors, the other
@@ -1364,7 +1400,13 @@ export function initDiagram(root: HTMLElement) {
     const landscape = viewportLandscape();
     const { mx, my, iw, ih } = inset();
     for (const n of strays) n.unplaced = true;
-    for (const n of strays) {
+    for (const [i, n] of strays.entries()) {
+      // An optional stray waits on every stray before it.
+      if (n.cfg.optional && strays.slice(0, i).some((o) => o.unplaced)) {
+        n.el.toggleAttribute('data-unplaced', true);
+        if (isOpen(n)) setOpen(n, false);
+        continue;
+      }
       const rnd = clampFrac(0.1 + Math.random() * 0.8, 0.1 + Math.random() * 0.8);
       const aim = blendWithConfig(n, landscape, rnd, KNOBS.stray.lean);
       const tx = mx + aim.x * iw;
@@ -1574,7 +1616,8 @@ export function initDiagram(root: HTMLElement) {
    * texture, so the simulation doesn't know about them. They claim room in
    * `KNOBS.decorOrder` while there's room and `KNOBS.decor.coverage` lasts, and
    * once one is left out, so is everything after it, except the `decorAlways`
-   * ones. A stray left out for want of room counts as the first one left out.
+   * ones. A stray left out for want of room counts as the first one left out,
+   * unless it's `optional`.
    * A note in `KNOBS.glued` lands only with the one over it. One stays
    * exactly where it is for as long as the map and those before it leave it
    * clear, and one moving looks for a spot that moves none after it before
@@ -1740,7 +1783,7 @@ export function initDiagram(root: HTMLElement) {
 
     // The sticker counts against the coverage too.
     let room = coverage * W * H - (portrait ? area(portrait) : 0);
-    let open = !strays.some((n) => n.unplaced);
+    let open = !strays.some((n) => n.unplaced && !n.cfg.optional);
     /** Glued notes already landed with the note over them. */
     const landed = new Set<Decor>();
     /** The boxes of the decorations down so far. */
@@ -1939,7 +1982,8 @@ export function initDiagram(root: HTMLElement) {
       n.el.style.setProperty('--enter-delay', `${t}ms`);
       t += i === 0 ? STEP : link;
       // The trail waits while the strays tied to it land.
-      if (ties.some((tie) => tie.a === n)) t += KNOBS.entrance.strayPause;
+      const tied = ties.filter((tie) => tie.a === n).length;
+      if (tied) t += KNOBS.entrance.strayPause + (tied - 1) * STEP;
     });
     // Lit until a while after the next marker lands; the last, after a link's time.
     trail.forEach((n, i) => {
@@ -1984,6 +2028,31 @@ export function initDiagram(root: HTMLElement) {
     }
 
     root.classList.add('is-mounted');
+    if (!reduce) startDrift();
+  }
+
+  /** Sets each marker and ring drifting into place from a few pixels off,
+   *  starting as it lands (its `--enter-delay`), and redraws the map every
+   *  frame until the last is in, so the connectors and ties move with them
+   *  (render()). */
+  function startDrift() {
+    const start = performance.now();
+    const [near, far] = KNOBS.entrance.settle;
+    let end = start;
+    for (const n of nodes) {
+      const angle = Math.random() * 2 * Math.PI;
+      const reach = near + Math.random() * (far - near);
+      const from = start + (parseFloat(n.el.style.getPropertyValue('--enter-delay')) || 0);
+      n.drift = { x: Math.cos(angle) * reach, y: Math.sin(angle) * reach, from };
+      n.ox = n.drift.x;
+      n.oy = n.drift.y;
+      end = Math.max(end, from + KNOBS.entrance.settleTime);
+    }
+    const tick = () => {
+      render();
+      if (performance.now() <= end) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
   }
 
   /**
@@ -2064,15 +2133,28 @@ export function initDiagram(root: HTMLElement) {
   }
 
   function render() {
+    const now = performance.now();
+    const time = KNOBS.entrance.settleTime;
     for (const n of nodes) {
-      n.el.style.transform = `translate(${n.x}px, ${n.y}px) translate(-50%, -50%)`;
+      if (n.drift) {
+        const t = Math.max(0, (now - n.drift.from) / time);
+        // An ease-out (quadratic), gentle enough that most of the way is
+        // still to go once the marker has faded in.
+        const left = t >= 1 ? 0 : (1 - t) ** 2;
+        n.ox = n.drift.x * left;
+        n.oy = n.drift.y * left;
+        if (t >= 1) n.drift = null;
+      }
+      const x = n.x + n.ox;
+      const y = n.y + n.oy;
+      n.el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
     }
     for (const e of edges) {
       e.line.setAttribute('d', edgePath(e));
     }
-    for (const { a, b, line } of ties) {
-      line.toggleAttribute('data-unplaced', b.unplaced);
-      line.setAttribute('d', edgePath({ a, b, shape: { kind: 'straight', points: [] } }));
+    for (const tie of ties) {
+      tie.line.toggleAttribute('data-unplaced', tie.b.unplaced);
+      tie.line.setAttribute('d', edgePath(tie));
     }
   }
 
@@ -2580,6 +2662,8 @@ export function initDiagram(root: HTMLElement) {
     let downY = 0;
     let moved = false;
     let pid: number | null = null;
+    /** Where the drag has been lately, for the fling (`KNOBS.fling`). */
+    let trail: { x: number; y: number; t: number }[] = [];
 
     // The preview follows a mouse over the button and goes when it leaves or
     // presses; a click then opens the card.
@@ -2594,6 +2678,7 @@ export function initDiagram(root: HTMLElement) {
       downX = ev.clientX;
       downY = ev.clientY;
       moved = false;
+      trail = [];
       try {
         hit.setPointerCapture(pid);
       } catch {}
@@ -2614,6 +2699,9 @@ export function initDiagram(root: HTMLElement) {
         n.y = ev.clientY - r.top;
         n.vx = 0;
         n.vy = 0;
+        const now = performance.now();
+        trail.push({ x: n.x, y: n.y, t: now });
+        trail = trail.filter((p) => now - p.t <= KNOBS.fling.window);
         wake();
       }
     });
@@ -2627,12 +2715,34 @@ export function initDiagram(root: HTMLElement) {
         n.dragging = false;
         n.el.classList.remove('is-dragging');
         const { mx, my, iw, ih } = inset();
+        // Let go while moving, it carries on a little and glides to rest
+        // there, its anchor's pull easing it in.
+        const { carry, max, window: span } = KNOBS.fling;
+        const now = performance.now();
+        const recent = trail.filter((p) => now - p.t <= span);
+        trail = [];
+        let toX = n.x;
+        let toY = n.y;
+        if (recent.length > 1) {
+          const first = recent[0];
+          const last = recent[recent.length - 1];
+          const dt = Math.max(1, last.t - first.t);
+          let gx = ((last.x - first.x) / dt) * carry;
+          let gy = ((last.y - first.y) / dt) * carry;
+          const far = Math.hypot(gx, gy);
+          if (far > max) {
+            gx *= max / far;
+            gy *= max / far;
+          }
+          toX = Math.max(mx, Math.min(mx + iw, n.x + gx));
+          toY = Math.max(my, Math.min(my + ih, n.y + gy));
+        }
         n.frac = {
-          x: Math.max(0, Math.min(1, (n.x - mx) / iw)),
-          y: Math.max(0, Math.min(1, (n.y - my) / ih)),
+          x: Math.max(0, Math.min(1, (toX - mx) / iw)),
+          y: Math.max(0, Math.min(1, (toY - my) / ih)),
         };
-        n.ax = n.x;
-        n.ay = n.y;
+        n.ax = toX;
+        n.ay = toY;
         recomputeRests();
         ringMoves.clear();
         if (isOpen(n)) placePanel(n);
@@ -2735,6 +2845,7 @@ export function initDiagram(root: HTMLElement) {
 
   generateLayout();
   generateEdgeShapes();
+  generateTieShapes();
   computeAnchors(true);
   lastLandscape = isLandscape();
   lastObsW = W;

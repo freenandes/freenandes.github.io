@@ -1103,6 +1103,7 @@ const fallbackLinks = [
     stroke-width: var(--tie-width);
     stroke-dasharray: var(--tie-dash);
     stroke-linecap: round;
+    stroke-linejoin: round;
   }
 
   .links :global(.tie-line[data-unplaced]) {
@@ -1125,6 +1126,8 @@ const fallbackLinks = [
      animates in from a spot it is about to leave. */
 
   @media (prefers-reduced-motion: no-preference) {
+    /* It fades in here; the script moves it the last few pixels into place
+       (startDrift()), its lines with it. */
     .node {
       animation: node-in var(--dur) var(--ease) var(--enter-delay, 0ms) backwards paused;
     }

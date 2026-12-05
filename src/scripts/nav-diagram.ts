@@ -201,19 +201,19 @@ const KNOBS = {
     step: 8,
     lean: 0.25,
   },
-  /** The rings never lie under a marker or a solid connector. Each lands,
-   *  after the chain and the strays, where its whole circle keeps `roomy`
-   *  clear of the connectors as drawn, the markers' boxes, the portrait
-   *  sticker, the ruler and the rings before it, and `edge` inside the
-   *  canvas; failing that, `tight` clear; failing that, it may lie across a
-   *  dashed tie. With no such spot, the last `optional` stray still showing
+  /** The rings never lie under a marker or a solid connector; they need
+   *  only not overlap. Each lands, after the chain and the strays, where its
+   *  whole circle keeps `gap` clear of the connectors as drawn, the markers'
+   *  boxes, the portrait sticker and the rings before it, and `edge` inside
+   *  the canvas; failing that, it may lie across a dashed tie. It may lie
+   *  across any drawing, the ruler included. With no such spot, the last `optional` stray still showing
    *  hides to make room, and the rings land again; with none left to hide,
    *  the ring hides. Where it can, it weighs `KNOBS.spread` of the free
    *  spots, on a grid `step` apart, and takes the emptiest. Once the map
    *  comes to rest, a ring a drag has left under a marker or a connector
    *  moves to the nearest free spot, at most `moves` times until the next
    *  layout or drag, so two can't push each other about for ever. */
-  ring: { roomy: 16, tight: 4, edge: 8, step: 8, moves: 3 },
+  ring: { gap: 4, edge: 8, step: 8, moves: 3 },
   /** The shapes the ties take, one each, shuffled once per page load as the
    *  chain's connectors are: straight, or jagged with two corners (as far
    *  off the line as `jag` allows). More ties than shapes go round again. */
@@ -1468,15 +1468,17 @@ export function initDiagram(root: HTMLElement) {
 
   /** What a ring keeps clear of, where the markers are headed: the
    *  connectors as drawn (edgePolyline() takes a wave by its crests alone),
-   *  the ties of the strays showing, and the boxes of the markers showing,
-   *  the sticker and the ruler. */
+   *  the ties of the strays showing, and the boxes of the markers showing
+   *  and the sticker. Not the drawings, the ruler included: a ring may lie
+   *  across them. */
   function ringObstacles() {
     const boxes: Box[] = [];
     for (const o of nodes) {
       if (o.floating || o.unplaced) continue;
       boxes.push(inkBox(o, o.ax, o.ay));
     }
-    for (const b of [stickerBox(), rulerBox()]) if (b) boxes.push(b);
+    const portrait = stickerBox();
+    if (portrait) boxes.push(portrait);
     return {
       solid: edges.map((e) =>
         e.shape.kind === 'wave' && e.shape.points.length
@@ -1491,7 +1493,7 @@ export function initDiagram(root: HTMLElement) {
   type RingDisc = { x: number; y: number; r: number };
 
   /** How much room a ring of radius `r` at (x, y) has: the least distance
-   *  from its circle to a marker's box, the sticker, the ruler, a connector,
+   *  from its circle to a marker's box, the sticker, a connector,
    *  a tie unless `overTies`, or one of the `others` rings. Negative when
    *  something lies on it. */
   function ringRoom(
@@ -1519,15 +1521,9 @@ export function initDiagram(root: HTMLElement) {
     others: RingDisc[],
     near?: { x: number; y: number },
   ) {
-    const { roomy, tight, edge, step } = KNOBS.ring;
+    const { gap, edge, step } = KNOBS.ring;
     const r = ringRadius(ring);
-    const passes = [
-      { gap: roomy, overTies: false },
-      { gap: tight, overTies: false },
-      { gap: roomy, overTies: true },
-      { gap: tight, overTies: true },
-    ];
-    for (const { gap, overTies } of passes) {
+    for (const overTies of [false, true]) {
       const free: { x: number; y: number; room: number }[] = [];
       for (let y = r + edge; y <= H - r - edge; y += step) {
         for (let x = r + edge; x <= W - r - edge; x += step) {
@@ -1551,8 +1547,8 @@ export function initDiagram(root: HTMLElement) {
   }
 
   /** Whether a ring of radius `r` at (x, y) is as clear as it must be: of
-   *  the markers, the sticker, the ruler, the connectors and the other
-   *  rings, `KNOBS.ring.tight` clear, and of the ties too unless `overTies`. */
+   *  the markers, the sticker, the connectors and the other rings,
+   *  `KNOBS.ring.gap` clear, and of the ties too unless `overTies`. */
   function ringClear(
     x: number,
     y: number,
@@ -1561,11 +1557,11 @@ export function initDiagram(root: HTMLElement) {
     others: RingDisc[],
     overTies: boolean,
   ) {
-    const { tight, edge } = KNOBS.ring;
+    const { gap, edge } = KNOBS.ring;
     const inside = x - r >= edge - 1 && x + r <= W - edge + 1 && y - r >= edge - 1 && y + r <= H - edge + 1;
     // A pixel or two of slack, so a ring that comes to rest a hair off its
     // spot still counts as clear.
-    return inside && ringRoom(x, y, r, obstacles, others, overTies) >= tight - 2;
+    return inside && ringRoom(x, y, r, obstacles, others, overTies) >= gap - 2;
   }
 
   /** Hides stray `n`, its tie and its card. */
@@ -1625,7 +1621,7 @@ export function initDiagram(root: HTMLElement) {
       const from = { x: ring.x, y: ring.y };
       let spot = ringSpot(ring, obstacles, others, from);
       // Under a tie, it moves only to a spot clear of the ties.
-      if (overTie && spot && ringRoom(spot.x, spot.y, r, obstacles, others, false) < KNOBS.ring.tight) {
+      if (overTie && spot && ringRoom(spot.x, spot.y, r, obstacles, others, false) < KNOBS.ring.gap) {
         continue;
       }
       while (!spot) {

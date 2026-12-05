@@ -211,10 +211,11 @@ const KNOBS = {
    *  lie across any other drawing, the ruler included, and the rest of a
    *  backdrop. With no such spot, the last `optional` stray still showing
    *  hides to make room, and the rings land again; with none left to hide,
-   *  the ring hides. It lands in the middle of the map where it can: its
-   *  centre `zone` of the inset area's width and height in from each side,
-   *  as the markers' anchors are, and anywhere on the canvas only where
-   *  nothing there is free. There it weighs `KNOBS.spread` of the free
+   *  the ring hides. It lands in the middle of the map where it can: `zone`
+   *  of the inset area's width and height in from each side, as the
+   *  markers' anchors are, or `wideZone` on a canvas `wideFrom` px wide or
+   *  more, where the middle is far from the eye; failing that, `zone` in;
+   *  and anywhere on the canvas only where nothing there is free. There it weighs `KNOBS.spread` of the free
    *  spots, on a grid `step` apart, and takes one with `roomy` px of room
    *  if any has, the farthest from the rings before it, so the rings spread
    *  over the middle rather than seek the empty edges. Once the map comes
@@ -222,7 +223,16 @@ const KNOBS = {
    *  backdrop's top moves to the nearest free spot, at most `moves` times
    *  until the next layout or drag, so two can't push each other about for
    *  ever. */
-  ring: { gap: 4, edge: 8, step: 8, moves: 3, zone: 0.1, roomy: 24 },
+  ring: {
+    gap: 4,
+    edge: 8,
+    step: 8,
+    moves: 3,
+    zone: 0.1,
+    wideZone: 0.2,
+    wideFrom: 1400,
+    roomy: 24,
+  },
   /** The shapes the ties take, one each, shuffled once per page load as the
    *  chain's connectors are: straight, or jagged with two corners (as far
    *  off the line as `jag` allows). More ties than shapes go round again. */
@@ -1542,22 +1552,24 @@ export function initDiagram(root: HTMLElement) {
   /** A spot for `ring`, as clear as KNOBS.ring asks, in its order
    *  (`ringPasses`), with the index of the pass it took, or null. With
    *  `near`, the free spot nearest it; else, of `KNOBS.spread` free spots
-   *  picked at random in the middle (`zone`), or anywhere where none is
-   *  free there, one with `roomy` room, the farthest from the `others`. */
+   *  picked at random in the middle (`zone`, `wideZone`), or anywhere where
+   *  none is free there, one with `roomy` room, the farthest from the `others`. */
   function ringSpot(
     ring: Node,
     obstacles: ReturnType<typeof ringObstacles>,
     others: RingDisc[],
     near?: { x: number; y: number },
   ) {
-    const { gap, edge, step, zone, roomy } = KNOBS.ring;
+    const { gap, edge, step, zone, wideZone, wideFrom, roomy } = KNOBS.ring;
     const r = ringRadius(ring);
     const { mx, my, iw, ih } = inset();
-    const middle = (p: { x: number; y: number }) =>
-      p.x >= mx + zone * iw &&
-      p.x <= mx + (1 - zone) * iw &&
-      p.y >= my + zone * ih &&
-      p.y <= my + (1 - zone) * ih;
+    // The middles it tries, smallest first.
+    const zones = W >= wideFrom ? [wideZone, zone] : [zone];
+    const within = (z: number) => (p: { x: number; y: number }) =>
+      p.x >= mx + z * iw &&
+      p.x <= mx + (1 - z) * iw &&
+      p.y >= my + z * ih &&
+      p.y <= my + (1 - z) * ih;
     /** How far a spot's circle lies from the nearest of the `others`. */
     const apart = (p: { x: number; y: number }) =>
       Math.min(Infinity, ...others.map((o) => Math.hypot(p.x - o.x, p.y - o.y) - r - o.r));
@@ -1583,8 +1595,8 @@ export function initDiagram(root: HTMLElement) {
         const d = (p: { x: number; y: number }) => (p.x - near.x) ** 2 + (p.y - near.y) ** 2;
         return free.reduce((a, b) => (d(b) < d(a) ? b : a));
       }
-      const inMiddle = free.filter(middle);
-      const pool = inMiddle.length ? inMiddle : free;
+      const pool =
+        zones.map((z) => free.filter(within(z))).find((spots) => spots.length) ?? free;
       let best = pool[Math.floor(Math.random() * pool.length)];
       for (let i = 1; i < KNOBS.spread; i++) {
         const pick = pool[Math.floor(Math.random() * pool.length)];

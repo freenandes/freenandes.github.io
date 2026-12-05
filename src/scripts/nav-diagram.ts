@@ -188,18 +188,22 @@ const KNOBS = {
    *  alone, and lands only once every stray before it in the config has.
    *  Strays land in the config's order. It gives way to the chain's markers, keeping
    *  `tight.marker` from them, and after a drag it glides to the nearest free
-   *  spot if it's left on a connector or a marker. The rings give way to it
-   *  outright, to the nearest spot `tight.marker` clear of it. A stray tied
+   *  spot if it's left on a connector or a marker. The rings land after it,
+   *  clear of it (KNOBS.ring). A stray tied
    *  to a chain marker takes a spot where its tie, in its shape, crosses no
    *  connector or other tie and keeps `tie` clear of the other markers, the sticker and
-   *  the ruler, if there's any; failing that, any free one. The rings may
-   *  lie across a tie. */
+   *  the ruler, if there's any; failing that, any free one. A tied stray
+   *  aims for a random spot within `reach` of its chain marker (`share` of
+   *  the canvas's shorter side, `least` px at the least), so it stays near
+   *  the marker it's tied to, and takes a free spot that far out before one
+   *  farther. */
   stray: {
     roomy: { line: 32, edge: 16 },
     tight: { line: 8, edge: 8, marker: 8 },
     tie: 12,
     step: 8,
     lean: 0.25,
+    reach: { share: 0.25, least: 220 },
   },
   /** The rings never lie under a marker or a solid connector; they need
    *  only not overlap. Each lands, after the chain and the strays, where its
@@ -1350,25 +1354,30 @@ export function initDiagram(root: HTMLElement) {
 
   /** The free spot for stray `n` nearest (tx, ty): a roomy one with a clear
    *  tie if there's any, else a tight one with a clear tie, else the same
-   *  with any tie, else null. It keeps a couple of pixels to spare, so a
-   *  stray that comes to rest a hair off it still counts as clear. */
-  function clearSpot(n: Node, tx: number, ty: number) {
+   *  with any tie, else null; with `near`, one within its reach first, at
+   *  each step. It keeps a couple of pixels to spare, so a stray that comes
+   *  to rest a hair off it still counts as clear. */
+  function clearSpot(n: Node, tx: number, ty: number, near?: { x: number; y: number; r: number }) {
     const half = nodeHalf(n);
     const obstacles = strayObstacles(n);
     const step = KNOBS.stray.step;
     const tied = ties.some((t) => t.b === n);
     const traces = tied ? edgeTraces(n) : [];
     const passes = (tied ? [true, false] : [false]).flatMap((tie) =>
-      [false, true].map((tight) => ({ tie, tight })),
+      (near ? [true, false] : [false]).flatMap((within) =>
+        [false, true].map((tight) => ({ tie, within, tight })),
+      ),
     );
-    for (const { tie, tight } of passes) {
+    for (const { tie, within, tight } of passes) {
       const room = strayRoom(tight);
       let best: { x: number; y: number } | null = null;
       let bestD = Infinity;
       for (let y = half.y + room.edge; y <= H - half.y - room.edge; y += step) {
         for (let x = half.x + room.edge; x <= W - half.x - room.edge; x += step) {
           const d = (x - tx) ** 2 + (y - ty) ** 2;
-          if (d >= bestD || !strayFits(n, x, y, room, obstacles, 2)) continue;
+          if (d >= bestD) continue;
+          if (within && near && Math.hypot(x - near.x, y - near.y) > near.r) continue;
+          if (!strayFits(n, x, y, room, obstacles, 2)) continue;
           if (tie && !tieClear(n, x, y, traces, obstacles.fixed)) continue;
           best = { x, y };
           bestD = d;
@@ -1404,19 +1413,39 @@ export function initDiagram(root: HTMLElement) {
         if (isOpen(n)) setOpen(n, false);
         continue;
       }
-      const rnd = clampFrac(0.1 + Math.random() * 0.8, 0.1 + Math.random() * 0.8);
+      // A tied stray aims within reach of its marker, anywhere in it alike.
+      const tie = ties.find((t) => t.b === n);
+      const { share, least } = KNOBS.stray.reach;
+      const near = tie
+        ? { x: tie.a.ax, y: tie.a.ay, r: Math.max(least, share * Math.min(W, H)) }
+        : undefined;
+      let rnd = clampFrac(0.1 + Math.random() * 0.8, 0.1 + Math.random() * 0.8);
+      if (near) {
+        const turn = Math.random() * 2 * Math.PI;
+        const far = near.r * Math.sqrt(Math.random());
+        rnd = clampFrac(
+          (near.x + Math.cos(turn) * far - mx) / iw,
+          (near.y + Math.sin(turn) * far - my) / ih,
+        );
+      }
       const aim = blendWithConfig(n, landscape, rnd, KNOBS.stray.lean);
-      const tx = mx + aim.x * iw;
-      const ty = my + aim.y * ih;
+      let tx = mx + aim.x * iw;
+      let ty = my + aim.y * ih;
+      // The lean toward its authored spot doesn't take it out of reach.
+      if (near && Math.hypot(tx - near.x, ty - near.y) > near.r) {
+        const k = near.r / Math.hypot(tx - near.x, ty - near.y);
+        tx = near.x + (tx - near.x) * k;
+        ty = near.y + (ty - near.y) * k;
+      }
       if (n.labels) {
         n.labels.el.textContent = n.labels.wide;
         measureDotOffsets([n]);
       }
-      let spot = clearSpot(n, tx, ty);
+      let spot = clearSpot(n, tx, ty, near);
       if (!spot && n.labels) {
         n.labels.el.textContent = n.labels.narrow;
         measureDotOffsets([n]);
-        spot = clearSpot(n, tx, ty);
+        spot = clearSpot(n, tx, ty, near);
       }
       n.unplaced = !spot;
       n.el.toggleAttribute('data-unplaced', n.unplaced);

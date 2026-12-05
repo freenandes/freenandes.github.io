@@ -94,6 +94,13 @@ const { id, label, count, video, poster, captions } = Astro.props;
       rather than clicking. */
   const DRAG_SLOP = 4;
 
+  /** The most of a browser's error message an error event carries, so a
+      long one doesn't swamp the dashboard. */
+  const ERROR_TEXT = 200;
+
+  /** What a MediaError's code means, as its event is named. */
+  const MEDIA_ERRORS: Record<number, string> = { 1: 'aborted', 2: 'network', 3: 'decode', 4: 'unsupported' };
+
   const windows = [...document.querySelectorAll<HTMLDialogElement>('dialog[data-video-window]')];
 
   // Whether the reader last used the keyboard, so focus this script moves
@@ -128,6 +135,18 @@ const { id, label, count, video, poster, captions } = Astro.props;
     /** How far the window has been dragged from the middle of the screen. */
     let offset = { x: 0, y: 0 };
     let counted = false;
+    /** The errors already counted on this visit, so one that repeats on
+        every press counts once. */
+    const failures = new Set<string>();
+
+    /** Counts a failure to play as `<count>/error/<kind>`, with the
+        browser's own words as its title: it can't be reproduced on every
+        phone, so the dashboard is where its cause shows. */
+    const countError = (kind: string, message = '') => {
+      if (failures.has(kind)) return;
+      failures.add(kind);
+      countEvent(`${count}/error/${kind}`, (message.trim() || title).slice(0, ERROR_TEXT));
+    };
 
     const setExpanded = (open: boolean) => {
       for (const trigger of triggers) trigger.setAttribute('aria-expanded', String(open));
@@ -327,9 +346,19 @@ const { id, label, count, video, poster, captions } = Astro.props;
     // first frame is up, so nothing flashes between them.
     play.addEventListener('click', () => {
       dialog.toggleAttribute('data-started', true);
-      video.play().catch(() => {
+      video.play().catch((error: unknown) => {
         if (video.paused) dialog.removeAttribute('data-started');
+        // An AbortError is the window closing before the video started,
+        // which is no failure.
+        const name = error instanceof DOMException ? error.name : 'unknown';
+        if (name !== 'AbortError') countError(name, error instanceof Error ? error.message : '');
       });
+    });
+    // The file failing to load or decode, which the refused play above
+    // may not name.
+    video.addEventListener('error', () => {
+      const failure = video.error;
+      if (failure) countError(`media-${MEDIA_ERRORS[failure.code] ?? failure.code}`, failure.message);
     });
     // Once it has started, its own controls pause and seek it, and take
     // the focus the play button had.

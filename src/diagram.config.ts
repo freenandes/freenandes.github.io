@@ -205,6 +205,28 @@ export const diagramNodes: DiagramEntry[] = [
     landscape: { x: 0.2, y: 0.2 },
   },
   {
+    // The third side project, the least important: it lands only once both
+    // before it have, and is the first to give way where there's no room.
+    id: 'db-kind-rewind',
+    label: 'db kind rewind',
+    narrowLabel: 'db kind\nrewind',
+    tiedTo: 'pedro',
+    optional: true,
+    kind: 'side',
+    shape: 'hexagon',
+    tagline: 'db kind rewind',
+    lines: [
+      'Open-source side project: save states for your local Postgres databases.',
+    ],
+    links: [
+      { label: 'GitHub', href: 'https://github.com/freenandes/dbkindrewind/', external: true },
+    ],
+    preview:
+      'The db kind rewind widget, connected to the demo_shop database: a Save Snapshot button above a list of two snapshots, S008 at 16:26:37 and S007 at 16:26:35, each with a delete button and a rewind button.',
+    portrait: { x: 0.24, y: 0.64 },
+    landscape: { x: 0.38, y: 0.14 },
+  },
+  {
     id: 'float-1',
     label: 'Fix problems, not screens',
     kind: 'floating',

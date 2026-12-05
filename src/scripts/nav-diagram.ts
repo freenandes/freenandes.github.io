@@ -40,9 +40,7 @@ const KNOBS = {
     rulerOverlap: 1,
   },
   /** Space a marker's box (marker plus label, or a ring) keeps from the
-   *  canvas's sides, whatever the margin above. A marker (not a ring) is
-   *  also held this far inside the canvas while it's dragged or pushed, so
-   *  none can be shoved out of reach (`wall`). */
+   *  canvas's sides, whatever the margin above. */
   markerEdge: 16,
   /** Space kept between two markers' boxes (marker plus label). */
   markerGap: {
@@ -203,6 +201,19 @@ const KNOBS = {
     step: 8,
     lean: 0.25,
   },
+  /** The rings never lie under a marker or a solid connector. Each lands,
+   *  after the chain and the strays, where its whole circle keeps `roomy`
+   *  clear of the connectors as drawn, the markers' boxes, the portrait
+   *  sticker, the ruler and the rings before it, and `edge` inside the
+   *  canvas; failing that, `tight` clear; failing that, it may lie across a
+   *  dashed tie. With no such spot, the last `optional` stray still showing
+   *  hides to make room, and the rings land again; with none left to hide,
+   *  the ring hides. Where it can, it weighs `KNOBS.spread` of the free
+   *  spots, on a grid `step` apart, and takes the emptiest. Once the map
+   *  comes to rest, a ring a drag has left under a marker or a connector
+   *  moves to the nearest free spot, at most `moves` times until the next
+   *  layout or drag, so two can't push each other about for ever. */
+  ring: { roomy: 16, tight: 4, edge: 8, step: 8, moves: 3 },
   /** The shapes the ties take, one each, shuffled once per page load as the
    *  chain's connectors are: straight, or jagged with two corners (as far
    *  off the line as `jag` allows). More ties than shapes go round again. */
@@ -227,6 +238,10 @@ const SIM = {
   calmPull: 0.12,
   settleMotion: 0.04,
   settleFrames: 10,
+  /** The longest (ms) the map keeps moving, after it wakes or a drag ends,
+   *  before it's brought to rest all the same: markers held in balance can
+   *  jitter for good, short of `settleMotion`. */
+  settleWithin: 3000,
   initialScatter: 8,
 };
 
@@ -416,9 +431,9 @@ export function initDiagram(root: HTMLElement) {
     return [{ a, b, line, shape }];
   });
 
-  /** Who gives way when two boxes meet: a ring to any marker, a stray to the
-   *  chain's markers. */
-  const rank = (n: Node) => (n.floating ? 0 : n.stray ? 1 : 2);
+  /** Who gives way when two markers meet: a stray to the chain's markers.
+   *  The rings take no part (keepRingsClear()). */
+  const rank = (n: Node) => (n.stray ? 1 : 2);
 
   let W = 0;
   let H = 0;
@@ -586,31 +601,9 @@ export function initDiagram(root: HTMLElement) {
     // viewport (always valid) and take orientation from it.
     W = safeWidth(rect);
     H = safeHeight(rect);
-    const landscape = viewportLandscape();
-    layoutSpine(landscape, 0.1);
-    // Floating nodes aren't part of the spine. Scatter them across the canvas
-    // (lightly nudged toward their authored hint); they drift toward open
-    // space but are allowed to slip behind the chain since they're decorative.
-    // Each weighs `KNOBS.spread` random spots and takes the one farthest from
-    // the chain's markers and the rings before it.
-    const { iw, ih } = inset();
-    const taken = nodes.filter((n) => !n.floating && !n.stray).map((n) => n.frac);
-    for (const n of nodes) {
-      if (!n.floating) continue;
-      let most = -Infinity;
-      for (let i = 0; i < KNOBS.spread; i++) {
-        const rnd = clampFrac(0.1 + Math.random() * 0.8, 0.1 + Math.random() * 0.8);
-        const frac = blendWithConfig(n, landscape, rnd, 0.25);
-        const room = Math.min(
-          ...taken.map((t) => Math.hypot((frac.x - t.x) * iw, (frac.y - t.y) * ih)),
-        );
-        if (room > most) {
-          most = room;
-          n.frac = frac;
-        }
-      }
-      taken.push(n.frac);
-    }
+    layoutSpine(viewportLandscape(), 0.1);
+    // The rings aren't part of the spine: placeRings() lands them once the
+    // chain and the strays have their spots.
   }
 
   // Connectors are straight, jagged, or (1 in 5) a tight wavy line.
@@ -723,11 +716,6 @@ export function initDiagram(root: HTMLElement) {
     }
   }
 
-  function nodeExtent(n: Node) {
-    const r = n.el.getBoundingClientRect();
-    return Math.max(r.width, r.height, 96) * 0.68;
-  }
-
   /** Footprint half-extents (px) of a node's visible box — marker + label. */
   function nodeHalf(n: Node) {
     const r = n.el.getBoundingClientRect();
@@ -743,18 +731,15 @@ export function initDiagram(root: HTMLElement) {
     return lo <= hi ? Math.max(lo, Math.min(hi, x)) : W / 2;
   }
 
-  /** Holds marker `n`'s box inside the canvas, `KNOBS.markerEdge` clear of
-   *  every edge, as a wall would: it stops there, losing its speed into the
-   *  wall. A ring may lie part way off the canvas. Too big to fit, it's held
-   *  at the middle. */
+  /** Holds marker `n`'s box inside the canvas while it's dragged or pushed,
+   *  so none can be shoved out of reach, as a wall would: it stops there,
+   *  losing its speed into the wall. The wall stands `KNOBS.stray.tight.edge`
+   *  in, the least any spot the layout picks keeps from the edge, so it never
+   *  holds a marker off its spot. Too big to fit, a marker is held at the
+   *  middle. The rings keep clear by where they land (placeRings()). */
   function wall(n: Node) {
     if (n.floating) return;
-    const half = nodeHalf(n);
-    const edge = KNOBS.markerEdge;
-    const hold = (v: number, reach: number, size: number) =>
-      size - reach < reach ? size / 2 : Math.max(reach, Math.min(size - reach, v));
-    const x = hold(n.x, half.x + edge, W);
-    const y = hold(n.y, half.y + edge, H);
+    const { x, y } = walled(n, n.x, n.y);
     if (x !== n.x) {
       n.x = x;
       n.vx = 0;
@@ -763,6 +748,15 @@ export function initDiagram(root: HTMLElement) {
       n.y = y;
       n.vy = 0;
     }
+  }
+
+  /** (x, y) held where marker `n` stays inside the walls (wall()). */
+  function walled(n: Node, x: number, y: number) {
+    const half = nodeHalf(n);
+    const edge = KNOBS.stray.tight.edge;
+    const hold = (v: number, reach: number, size: number) =>
+      size - reach < reach ? size / 2 : Math.max(reach, Math.min(size - reach, v));
+    return { x: hold(x, half.x + edge, W), y: hold(y, half.y + edge, H) };
   }
 
   /** Space kept between two markers' boxes: `KNOBS.markerGap`, or for a
@@ -907,8 +901,7 @@ export function initDiagram(root: HTMLElement) {
   function syncAnchorsFromSim() {
     const { mx, my, iw, ih } = inset();
     for (const n of nodes) {
-      // A ring at rest can be held in balance away from its anchor, which has
-      // to stay put for the balance to hold.
+      // A ring keeps the spot it was given (placeRings(), keepRingsClear()).
       if (n.dragging || n.floating) continue;
       n.ax = n.x;
       n.ay = n.y;
@@ -1001,63 +994,6 @@ export function initDiagram(root: HTMLElement) {
     const x = a.x + t * vx;
     const y = a.y + t * vy;
     return { x, y, d: Math.hypot(px - x, py - y) };
-  }
-
-  function relaxFloatingFromEdges(iterations = 60) {
-    const floats = nodes.filter((n) => n.floating);
-    if (!floats.length || !edges.length) return;
-    const { mx, my, iw, ih } = inset();
-    if (iw < 2 || ih < 2) return;
-    const polys = edges.map(edgePolyline);
-    const floor = H - rulerReach() - KNOBS.decor.gap;
-    const portrait = stickerBox();
-    for (let it = 0; it < iterations; it++) {
-      let moved = 0;
-      for (const n of floats) {
-        const clear = nodeExtent(n);
-        let pushX = 0;
-        let pushY = 0;
-        let hit = false;
-        for (const poly of polys) {
-          for (let i = 0; i < poly.length - 1; i++) {
-            const c = closestPointOnSeg(n.ax, n.ay, poly[i], poly[i + 1]);
-            if (c.d >= clear) continue;
-            const dx = n.ax - c.x;
-            const dy = n.ay - c.y;
-            const dd = Math.hypot(dx, dy) || 0.01;
-            const overlap = clear - c.d;
-            pushX += (dx / dd) * overlap;
-            pushY += (dy / dd) * overlap;
-            hit = true;
-          }
-        }
-        for (const o of nodes) {
-          if (o === n || o.unplaced) continue;
-          const s = separationPush(n, o, o.ax, o.ay, n.ax, n.ay);
-          if (!s.hit) continue;
-          pushX += s.x * 0.5;
-          pushY += s.y * 0.5;
-          hit = true;
-        }
-        const off = stickerPush(portrait, n.ax, n.ay, nodeHalf(n));
-        if (off) {
-          pushX += off.x * 2;
-          pushY += off.y * 2;
-          hit = true;
-        }
-        if (!hit) continue;
-        n.ax = clampX(n, n.ax + pushX * 0.5, mx, iw);
-        n.ay = Math.max(
-          my + 6,
-          Math.min(my + ih - 6, floor - nodeHalf(n).y, n.ay + pushY * 0.5),
-        );
-        moved = Math.max(moved, Math.hypot(pushX, pushY));
-      }
-      if (moved < 0.5) break;
-    }
-    for (const n of floats) {
-      n.frac = clampFrac((n.ax - mx) / iw, (n.ay - my) / ih);
-    }
   }
 
   function segmentsCross(
@@ -1470,84 +1406,243 @@ export function initDiagram(root: HTMLElement) {
     }
   }
 
-  /** Times each ring has been moved off a stray since the last layout or
-   *  drag, so a ring held back onto one by the others can't be moved for
-   *  ever. */
+  /** Times each ring has been moved since the last layout or drag
+   *  (`KNOBS.ring.moves`). */
   const ringMoves = new Map<Node, number>();
 
-  /** Moves each ring that lies on a stray that's showing to the spot nearest
-   *  it that's clear of the strays and the sticker, and of the other markers
-   *  and rings, and of the connectors, as far down that list as any spot is
-   *  free; returns the farthest one has to go. Clear of the markers and
-   *  rings, nothing pushes it back onto the stray. A ring that's already
-   *  standing somewhere looks first on its own side of each stray it's on,
-   *  since the stray's push would stop it crossing to the other.
-   *  relaxFloatingFromEdges() only nudges a ring that has nowhere roomy to
-   *  go, and the simulation only holds one in balance part of the way off,
-   *  so either can leave a ring's text across a stray's label: this moves it
-   *  off outright. It runs after a new layout, measuring anchors, and
-   *  whenever the map comes to rest (`atRest`), measuring where things stand,
-   *  so a ring left on a stray by a drag, or bumped onto it by another ring,
-   *  is cleared too. */
-  function keepRingsOffStrays(atRest = false) {
-    const shown = strays.filter((st) => !st.unplaced);
-    if (!shown.length) return 0;
-    // Markers and strays are headed for their anchors; a ring at rest can be
-    // held off its own.
-    const at = (o: Node) => (atRest && o.floating ? { x: o.x, y: o.y } : { x: o.ax, y: o.ay });
-    const { mx, my, iw, ih } = inset();
-    const polys = edges.map(edgePolyline);
-    const portrait = stickerBox();
-    const floor = H - rulerReach() - KNOBS.decor.gap;
-    const step = KNOBS.stray.step;
-    let far = 0;
-    for (const ring of nodes) {
-      if (!ring.floating || (ringMoves.get(ring) ?? 0) >= 3) continue;
-      const onStray = (x: number, y: number) =>
-        shown.some((st) => separationPush(st, ring, at(st).x, at(st).y, x, y).hit);
-      const from = at(ring);
-      if (!onStray(ring.ax, ring.ay) && !onStray(from.x, from.y)) continue;
-      const pushers = shown.filter((st) => separationPush(st, ring, st.ax, st.ay, from.x, from.y).hit);
-      const away = (x: number, y: number) =>
-        pushers.every((st) => (x - from.x) * (from.x - st.ax) + (y - from.y) * (from.y - st.ay) >= 0);
-      const anywhere = () => true;
-      const half = nodeHalf(ring);
-      const extent = nodeExtent(ring);
-      const offSticker = (x: number, y: number) => !stickerPush(portrait, x, y, half);
-      const offMarkers = (x: number, y: number) =>
-        offSticker(x, y) &&
-        nodes.every(
-          (o) => o === ring || o.unplaced || !separationPush(o, ring, at(o).x, at(o).y, x, y).hit,
-        );
-      const roomy = (x: number, y: number) =>
-        offMarkers(x, y) &&
-        polys.every((poly) =>
-          poly.every((p, i) => i === 0 || closestPointOnSeg(x, y, poly[i - 1], p).d >= extent),
-        );
-      // The bounds relaxFloatingFromEdges() keeps rings in.
-      const reach = half.x + KNOBS.markerEdge;
-      const left = Math.max(mx + 6, reach);
-      const right = Math.min(mx + iw - 6, W - reach);
-      const bottom = Math.min(my + ih - 6, floor - half.y);
-      const tiers = [roomy, offMarkers, offSticker];
-      const searches = [away, anywhere].flatMap((side) => tiers.map((free) => ({ side, free })));
-      for (const { side, free } of searches) {
-        let best: { x: number; y: number } | null = null;
-        let bestD = Infinity;
-        for (let y = my + 6; y <= bottom; y += step) {
-          for (let x = left; x <= right; x += step) {
-            const d = (x - from.x) ** 2 + (y - from.y) ** 2;
-            if (d >= bestD || onStray(x, y) || !side(x, y) || !free(x, y)) continue;
-            best = { x, y };
-            bestD = d;
-          }
-        }
-        if (!best) continue;
-        far = Math.max(far, Math.hypot(best.x - from.x, best.y - from.y));
-        anchorAt(ring, best);
-        if (atRest) ringMoves.set(ring, (ringMoves.get(ring) ?? 0) + 1);
-        break;
+  /** Markers and rings on their way to a spot the map sent them to as it
+   *  came to rest (resolveOverlaps(), keepStraysClear(), keepRingsClear()).
+   *  They glide straight there, as a hovered marker does, since the markers
+   *  in the way would otherwise hold them in balance short of it, to be sent
+   *  back at every rest, and they rejoin the simulation once they arrive. */
+  const gliding = new Set<Node>();
+
+  /** A ring's radius, to the top of its capitals, set on a circle round the
+   *  outside of its path: the path's radius, which its spin doesn't
+   *  change, and three quarters of its font size. Measured once. */
+  const ringRadii = new Map<Node, number>();
+  function ringRadius(n: Node) {
+    let r = ringRadii.get(n);
+    if (r === undefined) {
+      const path = n.el.querySelector<SVGPathElement>('svg path');
+      const text = n.el.querySelector('svg text');
+      r = path && text
+        ? path.getTotalLength() / (2 * Math.PI) + 0.75 * parseFloat(getComputedStyle(text).fontSize)
+        : nodeHalf(n).x;
+      if (path && text) ringRadii.set(n, r);
+    }
+    return r;
+  }
+
+  /** Marker `n`'s box at (x, y) as drawn, without its button's padding:
+   *  what a ring keeps clear of. */
+  const pads = new Map<Node, { x: number; y: number }>();
+  function inkBox(n: Node, x: number, y: number): Box {
+    let pad = pads.get(n);
+    if (!pad) {
+      const style = n.button ? getComputedStyle(n.button) : null;
+      pad = { x: style ? parseFloat(style.paddingLeft) : 0, y: style ? parseFloat(style.paddingTop) : 0 };
+      pads.set(n, pad);
+    }
+    const h = nodeHalf(n);
+    return { x, y, halfX: Math.max(1, h.x - pad.x), halfY: Math.max(1, h.y - pad.y) };
+  }
+
+  /** How far (x, y) is from box `b`: 0 inside it. */
+  function boxDistance(x: number, y: number, b: Box) {
+    const dx = Math.max(0, Math.abs(x - b.x) - b.halfX);
+    const dy = Math.max(0, Math.abs(y - b.y) - b.halfY);
+    return Math.hypot(dx, dy);
+  }
+
+  /** How far (x, y) is from the nearest of `polys`. */
+  function lineDistance(x: number, y: number, polys: { x: number; y: number }[][]) {
+    let least = Infinity;
+    for (const poly of polys) {
+      for (let i = 0; i < poly.length - 1; i++) {
+        least = Math.min(least, closestPointOnSeg(x, y, poly[i], poly[i + 1]).d);
       }
+    }
+    return least;
+  }
+
+  /** What a ring keeps clear of, where the markers are headed: the
+   *  connectors as drawn (edgePolyline() takes a wave by its crests alone),
+   *  the ties of the strays showing, and the boxes of the markers showing,
+   *  the sticker and the ruler. */
+  function ringObstacles() {
+    const boxes: Box[] = [];
+    for (const o of nodes) {
+      if (o.floating || o.unplaced) continue;
+      boxes.push(inkBox(o, o.ax, o.ay));
+    }
+    for (const b of [stickerBox(), rulerBox()]) if (b) boxes.push(b);
+    return {
+      solid: edges.map((e) =>
+        e.shape.kind === 'wave' && e.shape.points.length
+          ? wavePoints(e.a.ax, e.a.ay + e.a.dotDy, e.b.ax, e.b.ay + e.b.dotDy, e.shape)
+          : edgePolyline(e),
+      ),
+      dashed: ties.filter((t) => !t.b.unplaced).map(edgePolyline),
+      boxes,
+    };
+  }
+
+  type RingDisc = { x: number; y: number; r: number };
+
+  /** How much room a ring of radius `r` at (x, y) has: the least distance
+   *  from its circle to a marker's box, the sticker, the ruler, a connector,
+   *  a tie unless `overTies`, or one of the `others` rings. Negative when
+   *  something lies on it. */
+  function ringRoom(
+    x: number,
+    y: number,
+    r: number,
+    obstacles: ReturnType<typeof ringObstacles>,
+    others: RingDisc[],
+    overTies: boolean,
+  ) {
+    let room = Infinity;
+    for (const b of obstacles.boxes) room = Math.min(room, boxDistance(x, y, b) - r);
+    room = Math.min(room, lineDistance(x, y, obstacles.solid) - r);
+    if (!overTies) room = Math.min(room, lineDistance(x, y, obstacles.dashed) - r);
+    for (const o of others) room = Math.min(room, Math.hypot(x - o.x, y - o.y) - r - o.r);
+    return room;
+  }
+
+  /** A spot for `ring`, as clear as KNOBS.ring asks, in its order, or null.
+   *  With `near`, the free spot nearest it; else the emptiest of
+   *  `KNOBS.spread` free spots picked at random. */
+  function ringSpot(
+    ring: Node,
+    obstacles: ReturnType<typeof ringObstacles>,
+    others: RingDisc[],
+    near?: { x: number; y: number },
+  ) {
+    const { roomy, tight, edge, step } = KNOBS.ring;
+    const r = ringRadius(ring);
+    const passes = [
+      { gap: roomy, overTies: false },
+      { gap: tight, overTies: false },
+      { gap: roomy, overTies: true },
+      { gap: tight, overTies: true },
+    ];
+    for (const { gap, overTies } of passes) {
+      const free: { x: number; y: number; room: number }[] = [];
+      for (let y = r + edge; y <= H - r - edge; y += step) {
+        for (let x = r + edge; x <= W - r - edge; x += step) {
+          const room = ringRoom(x, y, r, obstacles, others, overTies);
+          if (room >= gap) free.push({ x, y, room });
+        }
+      }
+      if (!free.length) continue;
+      if (near) {
+        const d = (p: { x: number; y: number }) => (p.x - near.x) ** 2 + (p.y - near.y) ** 2;
+        return free.reduce((a, b) => (d(b) < d(a) ? b : a));
+      }
+      let best = free[0];
+      for (let i = 0; i < KNOBS.spread; i++) {
+        const pick = free[Math.floor(Math.random() * free.length)];
+        if (pick.room > best.room || i === 0) best = pick;
+      }
+      return best;
+    }
+    return null;
+  }
+
+  /** Whether a ring of radius `r` at (x, y) is as clear as it must be: of
+   *  the markers, the sticker, the ruler, the connectors and the other
+   *  rings, `KNOBS.ring.tight` clear, and of the ties too unless `overTies`. */
+  function ringClear(
+    x: number,
+    y: number,
+    r: number,
+    obstacles: ReturnType<typeof ringObstacles>,
+    others: RingDisc[],
+    overTies: boolean,
+  ) {
+    const { tight, edge } = KNOBS.ring;
+    const inside = x - r >= edge - 1 && x + r <= W - edge + 1 && y - r >= edge - 1 && y + r <= H - edge + 1;
+    // A pixel or two of slack, so a ring that comes to rest a hair off its
+    // spot still counts as clear.
+    return inside && ringRoom(x, y, r, obstacles, others, overTies) >= tight - 2;
+  }
+
+  /** Hides stray `n`, its tie and its card. */
+  function hideStray(n: Node) {
+    n.unplaced = true;
+    n.el.toggleAttribute('data-unplaced', true);
+    if (isOpen(n)) setOpen(n, false);
+  }
+
+  /** The last `optional` stray still showing, the first to give way. */
+  function spareStray() {
+    return [...strays].reverse().find((n) => n.cfg.optional && !n.unplaced) ?? null;
+  }
+
+  /** Lands each ring after a new layout (KNOBS.ring), hiding the optional
+   *  strays one by one while a ring has no room, and as a last resort the
+   *  ring itself. */
+  function placeRings() {
+    const rings = nodes.filter((n) => n.floating);
+    for (;;) {
+      const obstacles = ringObstacles();
+      const placed: RingDisc[] = [];
+      let missing = false;
+      for (const ring of rings) {
+        const spot = ringSpot(ring, obstacles, placed);
+        ring.unplaced = !spot;
+        if (!spot) {
+          missing = true;
+          continue;
+        }
+        anchorAt(ring, spot);
+        placed.push({ x: spot.x, y: spot.y, r: ringRadius(ring) });
+      }
+      const spare = missing ? spareStray() : null;
+      if (!spare) break;
+      hideStray(spare);
+    }
+    for (const ring of rings) ring.el.toggleAttribute('data-unplaced', ring.unplaced);
+  }
+
+  /** Once the map is at rest, moves each ring a drag has left under a marker,
+   *  a connector or another ring (or under a tie, where a spot clear of the
+   *  ties is free) to the nearest free spot, with placeRings()'s fallbacks;
+   *  returns the farthest one has to go. */
+  function keepRingsClear() {
+    let far = 0;
+    const rings = nodes.filter((n) => n.floating && !n.unplaced);
+    for (const ring of rings) {
+      if ((ringMoves.get(ring) ?? 0) >= KNOBS.ring.moves) continue;
+      const r = ringRadius(ring);
+      const others = rings
+        .filter((o) => o !== ring && !o.unplaced)
+        .map((o) => ({ x: o.ax, y: o.ay, r: ringRadius(o) }));
+      let obstacles = ringObstacles();
+      if (ringClear(ring.x, ring.y, r, obstacles, others, false)) continue;
+      const overTie = ringClear(ring.x, ring.y, r, obstacles, others, true);
+      const from = { x: ring.x, y: ring.y };
+      let spot = ringSpot(ring, obstacles, others, from);
+      // Under a tie, it moves only to a spot clear of the ties.
+      if (overTie && spot && ringRoom(spot.x, spot.y, r, obstacles, others, false) < KNOBS.ring.tight) {
+        continue;
+      }
+      while (!spot) {
+        const spare = spareStray();
+        if (!spare) break;
+        hideStray(spare);
+        obstacles = ringObstacles();
+        spot = ringSpot(ring, obstacles, others, from);
+      }
+      ringMoves.set(ring, (ringMoves.get(ring) ?? 0) + 1);
+      if (!spot) {
+        ring.unplaced = true;
+        ring.el.toggleAttribute('data-unplaced', true);
+        continue;
+      }
+      far = Math.max(far, Math.hypot(spot.x - from.x, spot.y - from.y));
+      anchorAt(ring, spot);
     }
     return far;
   }
@@ -1996,9 +2091,9 @@ export function initDiagram(root: HTMLElement) {
     computeAnchors();
     routeEdges();
     placeStrays();
-    relaxFloatingFromEdges();
     ringMoves.clear();
-    keepRingsOffStrays();
+    gliding.clear();
+    placeRings();
     decorDue = true;
   }
 
@@ -2207,6 +2302,35 @@ export function initDiagram(root: HTMLElement) {
   /** Spreads the anchors of markers left too close, and moves any left on the
    *  sticker off it; returns the biggest step. A stray gives way to the
    *  chain's markers alone. */
+  /** Moves `a`'s and `b`'s anchors apart by (sx, sy), `a` taking `wa` of
+   *  it, each held inside the walls (walled()); returns how far the one that
+   *  moved more really went. */
+  function part(a: Node, b: Node, sx: number, sy: number, wa: number) {
+    const ta = walled(a, a.ax - sx * wa, a.ay - sy * wa);
+    const tb = walled(b, b.ax + sx * (1 - wa), b.ay + sy * (1 - wa));
+    const went = Math.max(Math.hypot(ta.x - a.ax, ta.y - a.ay), Math.hypot(tb.x - b.ax, tb.y - b.ay));
+    a.ax = ta.x; a.ay = ta.y;
+    b.ax = tb.x; b.ay = tb.y;
+    return went;
+  }
+
+  /** separationPush()'s push for `a` and `b` turned to the other axis: how
+   *  far apart they must move that way to part, toward `b`. */
+  function crossPush(
+    a: Node, b: Node,
+    ax: number, ay: number, bx: number, by: number,
+    s: { x: number; y: number },
+  ) {
+    const ha = nodeHalf(a);
+    const hb = nodeHalf(b);
+    const pad = sepPad(a, b);
+    const dx = bx - ax;
+    const dy = by - ay;
+    return s.x
+      ? { x: 0, y: (dy < 0 ? -1 : 1) * (ha.y + hb.y + pad.y - Math.abs(dy)) }
+      : { x: (dx < 0 ? -1 : 1) * (ha.x + hb.x + pad.x - Math.abs(dx)), y: 0 };
+  }
+
   function resolveOverlaps(iterations = 50) {
     let biggest = 0;
     const portrait = stickerBox();
@@ -2216,9 +2340,10 @@ export function initDiagram(root: HTMLElement) {
         if (n.floating || n.dragging || n.unplaced) continue;
         const off = stickerPush(portrait, n.ax, n.ay, nodeHalf(n));
         if (!off) continue;
-        n.ax += off.x;
-        n.ay += off.y;
-        moved = Math.max(moved, Math.hypot(off.x, off.y));
+        const to = walled(n, n.ax + off.x, n.ay + off.y);
+        moved = Math.max(moved, Math.hypot(to.x - n.ax, to.y - n.ay));
+        n.ax = to.x;
+        n.ay = to.y;
       }
       for (let i = 0; i < nodes.length; i++) {
         if (nodes[i].floating) continue;
@@ -2230,9 +2355,12 @@ export function initDiagram(root: HTMLElement) {
           const s = separationPush(a, b, a.ax, a.ay, b.ax, b.ay);
           if (!s.hit) continue;
           const wa = rank(a) === rank(b) ? 0.5 : rank(a) < rank(b) ? 1 : 0;
-          a.ax -= s.x * wa; a.ay -= s.y * wa;
-          b.ax += s.x * (1 - wa); b.ay += s.y * (1 - wa);
-          moved = Math.max(moved, Math.hypot(s.x, s.y) * Math.max(wa, 1 - wa));
+          moved = Math.max(moved, part(a, b, s.x, s.y, wa));
+          // Held by a wall, they part the other way.
+          const still = separationPush(a, b, a.ax, a.ay, b.ax, b.ay);
+          if (!still.hit) continue;
+          const turn = crossPush(a, b, a.ax, a.ay, b.ax, b.ay, still);
+          moved = Math.max(moved, part(a, b, turn.x, turn.y, wa));
         }
       }
       biggest = Math.max(biggest, moved);
@@ -2244,10 +2372,14 @@ export function initDiagram(root: HTMLElement) {
   let raf = 0;
   let running = false;
   let settledFrames = 0;
+  /** When the map last woke, a drag last moved or a rest last sent things
+   *  gliding (`performance.now()`), for `SIM.settleWithin`. */
+  let restlessFrom = 0;
 
   function wake() {
     settledFrames = 0;
     if (!running) {
+      restlessFrom = performance.now();
       running = true;
       raf = requestAnimationFrame(frame);
     }
@@ -2275,7 +2407,10 @@ export function initDiagram(root: HTMLElement) {
       for (let j = i + 1; j < nodes.length; j++) {
         const a = nodes[i];
         const b = nodes[j];
-        if (a.unplaced || b.unplaced) continue;
+        // The rings take no part: they keep clear by where they land
+        // (placeRings(), keepRingsClear()), and a push would only hold one in
+        // balance part of the way off a marker.
+        if (a.unplaced || b.unplaced || a.floating || b.floating) continue;
         const s = separationPush(a, b, a.x, a.y, b.x, b.y);
         if (!s.hit) continue;
         // Of two ranks (see `rank`), the lower gives way alone, twice as hard,
@@ -2316,11 +2451,12 @@ export function initDiagram(root: HTMLElement) {
       // without going anywhere.
       const fromX = n.x;
       const fromY = n.y;
-      if (n.calm) {
+      if (n.calm || gliding.has(n)) {
         n.x += (n.ax - n.x) * SIM.calmPull;
         n.y += (n.ay - n.y) * SIM.calmPull;
         n.vx = 0;
         n.vy = 0;
+        if (Math.hypot(n.ax - n.x, n.ay - n.y) < 0.5) gliding.delete(n);
       } else {
         n.x += (n.ax - n.x) * SIM.anchorPull;
         n.y += (n.ay - n.y) * SIM.anchorPull;
@@ -2336,26 +2472,31 @@ export function initDiagram(root: HTMLElement) {
 
     if (anyDragging) {
       settledFrames = 0;
+      restlessFrom = performance.now();
       raf = requestAnimationFrame(frame);
       return;
     }
     settledFrames = maxMotion < SIM.settleMotion ? settledFrames + 1 : 0;
-    if (settledFrames >= SIM.settleFrames) {
+    // Overdue, it comes to rest all the same: whatever isn't where it should
+    // be then glides there (`gliding`), which no force can stop.
+    const overdue = performance.now() - restlessFrom > SIM.settleWithin;
+    if (settledFrames >= SIM.settleFrames || overdue) {
       syncAnchorsFromSim();
       const pushed = resolveOverlaps();
-      const strayed = Math.max(keepStraysClear(), keepRingsOffStrays(true));
+      const strayed = Math.max(keepStraysClear(), keepRingsClear());
+      for (const n of nodes) {
+        if (Math.hypot(n.ax - n.x, n.ay - n.y) > 1) gliding.add(n);
+      }
       recomputeRests();
-      // Markers left too close, a stray left on the chain, or a ring left on a
-      // stray glide to their new anchors, rather than jump.
-      if (pushed > 1 || strayed > 0.5) {
+      // Markers left too close, a stray left on the chain, or a ring left
+      // under either glide to their new anchors (`gliding`), rather than jump.
+      if (pushed > 1 || strayed > 0.5 || gliding.size) {
         settledFrames = 0;
+        restlessFrom = performance.now();
         raf = requestAnimationFrame(frame);
         return;
       }
       for (const n of nodes) {
-        // A ring's velocity is half of the balance that holds it (see
-        // syncAnchorsFromSim); zeroing it would make it dip on the next wake.
-        if (n.floating) continue;
         n.vx = 0;
         n.vy = 0;
       }
@@ -2785,6 +2926,9 @@ export function initDiagram(root: HTMLElement) {
           toX = Math.max(mx, Math.min(mx + iw, n.x + gx));
           toY = Math.max(my, Math.min(my + ih, n.y + gy));
         }
+        // Its anchor stays inside the walls too, or the wall would hold it
+        // short of it for good, and the map would never come to rest.
+        ({ x: toX, y: toY } = walled(n, toX, toY));
         n.frac = {
           x: Math.max(0, Math.min(1, (toX - mx) / iw)),
           y: Math.max(0, Math.min(1, (toY - my) / ih)),

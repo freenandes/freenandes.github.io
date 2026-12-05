@@ -151,9 +151,9 @@ const KNOBS = {
     'kraken',
   ],
   decorAlways: ['flag'],
-  /** How much of a backdrop, from its top down, the post-its and the
-   *  sketchbook keep off: 0.5 is its top half. The drawings keep off all of
-   *  it. */
+  /** How much of a backdrop, from its top down, the post-its, the
+   *  sketchbook and the rings keep off: 0.5 is its top half. The drawings
+   *  keep off all of it. */
   backdropTop: 0.5,
   /** A chain at least this many times as tall as it's wide runs up the
    *  screen, and a backdrop keeps clear of its markers and connectors, so it
@@ -205,13 +205,16 @@ const KNOBS = {
    *  only not overlap. Each lands, after the chain and the strays, where its
    *  whole circle keeps `gap` clear of the connectors as drawn, the markers'
    *  boxes, the portrait sticker and the rings before it, and `edge` inside
-   *  the canvas; failing that, it may lie across a dashed tie. It may lie
-   *  across any drawing, the ruler included. With no such spot, the last `optional` stray still showing
+   *  the canvas, and clear of a backdrop's top (`KNOBS.backdropTop`);
+   *  failing that, the backdrop gives way (settleDecor() lands it again, or
+   *  leaves it out); failing that, it may lie across a dashed tie. It may
+   *  lie across any other drawing, the ruler included, and the rest of a
+   *  backdrop. With no such spot, the last `optional` stray still showing
    *  hides to make room, and the rings land again; with none left to hide,
    *  the ring hides. Where it can, it weighs `KNOBS.spread` of the free
    *  spots, on a grid `step` apart, and takes the emptiest. Once the map
-   *  comes to rest, a ring a drag has left under a marker or a connector
-   *  moves to the nearest free spot, at most `moves` times until the next
+   *  comes to rest, a ring a drag has left under a marker, a connector or
+   *  a backdrop's top moves to the nearest free spot, at most `moves` times until the next
    *  layout or drag, so two can't push each other about for ever. */
   ring: { gap: 4, edge: 8, step: 8, moves: 3 },
   /** The shapes the ties take, one each, shuffled once per page load as the
@@ -1417,6 +1420,10 @@ export function initDiagram(root: HTMLElement) {
    *  back at every rest, and they rejoin the simulation once they arrive. */
   const gliding = new Set<Node>();
 
+  /** The tops (`KNOBS.backdropTop`) of the backdrops showing, as
+   *  settleDecor() last landed them: the rings keep off them. */
+  let backdropTops: Box[] = [];
+
   /** A ring's radius, to the top of its capitals, set on a circle round the
    *  outside of its path: the path's radius, which its spin doesn't
    *  change, and three quarters of its font size. Measured once. */
@@ -1468,9 +1475,9 @@ export function initDiagram(root: HTMLElement) {
 
   /** What a ring keeps clear of, where the markers are headed: the
    *  connectors as drawn (edgePolyline() takes a wave by its crests alone),
-   *  the ties of the strays showing, and the boxes of the markers showing
-   *  and the sticker. Not the drawings, the ruler included: a ring may lie
-   *  across them. */
+   *  the ties of the strays showing, the boxes of the markers showing and
+   *  the sticker, and the backdrops' tops. Not the other drawings, the ruler
+   *  included: a ring may lie across them. */
   function ringObstacles() {
     const boxes: Box[] = [];
     for (const o of nodes) {
@@ -1487,34 +1494,49 @@ export function initDiagram(root: HTMLElement) {
       ),
       dashed: ties.filter((t) => !t.b.unplaced).map(edgePolyline),
       boxes,
+      backdrops: backdropTops,
     };
   }
 
   type RingDisc = { x: number; y: number; r: number };
 
+  /** What a ring may lie across, in the order it gives in: nothing; a
+   *  backdrop's top, which then gives way; a tie; both. */
+  type RingPass = { overBackdrops: boolean; overTies: boolean };
+  const ringPasses: RingPass[] = [
+    { overBackdrops: false, overTies: false },
+    { overBackdrops: true, overTies: false },
+    { overBackdrops: false, overTies: true },
+    { overBackdrops: true, overTies: true },
+  ];
+
   /** How much room a ring of radius `r` at (x, y) has: the least distance
-   *  from its circle to a marker's box, the sticker, a connector,
-   *  a tie unless `overTies`, or one of the `others` rings. Negative when
-   *  something lies on it. */
+   *  from its circle to a marker's box, the sticker, a connector, a
+   *  backdrop's top and a tie unless `pass` lets it lie across them, or one
+   *  of the `others` rings. Negative when something lies on it. */
   function ringRoom(
     x: number,
     y: number,
     r: number,
     obstacles: ReturnType<typeof ringObstacles>,
     others: RingDisc[],
-    overTies: boolean,
+    pass: RingPass,
   ) {
     let room = Infinity;
     for (const b of obstacles.boxes) room = Math.min(room, boxDistance(x, y, b) - r);
+    if (!pass.overBackdrops) {
+      for (const b of obstacles.backdrops) room = Math.min(room, boxDistance(x, y, b) - r);
+    }
     room = Math.min(room, lineDistance(x, y, obstacles.solid) - r);
-    if (!overTies) room = Math.min(room, lineDistance(x, y, obstacles.dashed) - r);
+    if (!pass.overTies) room = Math.min(room, lineDistance(x, y, obstacles.dashed) - r);
     for (const o of others) room = Math.min(room, Math.hypot(x - o.x, y - o.y) - r - o.r);
     return room;
   }
 
-  /** A spot for `ring`, as clear as KNOBS.ring asks, in its order, or null.
-   *  With `near`, the free spot nearest it; else the emptiest of
-   *  `KNOBS.spread` free spots picked at random. */
+  /** A spot for `ring`, as clear as KNOBS.ring asks, in its order
+   *  (`ringPasses`), with the index of the pass it took, or null. With
+   *  `near`, the free spot nearest it; else the emptiest of `KNOBS.spread`
+   *  free spots picked at random. */
   function ringSpot(
     ring: Node,
     obstacles: ReturnType<typeof ringObstacles>,
@@ -1523,12 +1545,15 @@ export function initDiagram(root: HTMLElement) {
   ) {
     const { gap, edge, step } = KNOBS.ring;
     const r = ringRadius(ring);
-    for (const overTies of [false, true]) {
-      const free: { x: number; y: number; room: number }[] = [];
+    for (const [pass, lenience] of ringPasses.entries()) {
+      // A pass that lets it lie across nothing more than the last has no
+      // new spot to offer.
+      if (lenience.overBackdrops && !obstacles.backdrops.length) continue;
+      const free: { x: number; y: number; room: number; pass: number }[] = [];
       for (let y = r + edge; y <= H - r - edge; y += step) {
         for (let x = r + edge; x <= W - r - edge; x += step) {
-          const room = ringRoom(x, y, r, obstacles, others, overTies);
-          if (room >= gap) free.push({ x, y, room });
+          const room = ringRoom(x, y, r, obstacles, others, lenience);
+          if (room >= gap) free.push({ x, y, room, pass });
         }
       }
       if (!free.length) continue;
@@ -1548,20 +1573,21 @@ export function initDiagram(root: HTMLElement) {
 
   /** Whether a ring of radius `r` at (x, y) is as clear as it must be: of
    *  the markers, the sticker, the connectors and the other rings,
-   *  `KNOBS.ring.gap` clear, and of the ties too unless `overTies`. */
+   *  `KNOBS.ring.gap` clear, and of the backdrops' tops and the ties too
+   *  unless `pass` lets it lie across them. */
   function ringClear(
     x: number,
     y: number,
     r: number,
     obstacles: ReturnType<typeof ringObstacles>,
     others: RingDisc[],
-    overTies: boolean,
+    pass: RingPass,
   ) {
     const { gap, edge } = KNOBS.ring;
     const inside = x - r >= edge - 1 && x + r <= W - edge + 1 && y - r >= edge - 1 && y + r <= H - edge + 1;
     // A pixel or two of slack, so a ring that comes to rest a hair off its
     // spot still counts as clear.
-    return inside && ringRoom(x, y, r, obstacles, others, overTies) >= gap - 2;
+    return inside && ringRoom(x, y, r, obstacles, others, pass) >= gap - 2;
   }
 
   /** Hides stray `n`, its tie and its card. */
@@ -1578,7 +1604,8 @@ export function initDiagram(root: HTMLElement) {
 
   /** Lands each ring after a new layout (KNOBS.ring), hiding the optional
    *  strays one by one while a ring has no room, and as a last resort the
-   *  ring itself. */
+   *  ring itself. A backdrop it lies on gives way when settleDecor() runs
+   *  next, as it does after every layout. */
   function placeRings() {
     const rings = nodes.filter((n) => n.floating);
     for (;;) {
@@ -1603,9 +1630,11 @@ export function initDiagram(root: HTMLElement) {
   }
 
   /** Once the map is at rest, moves each ring a drag has left under a marker,
-   *  a connector or another ring (or under a tie, where a spot clear of the
-   *  ties is free) to the nearest free spot, with placeRings()'s fallbacks;
-   *  returns the farthest one has to go. */
+   *  a connector, a backdrop's top or another ring (or under a tie, where a
+   *  spot clear of the ties is free) to the nearest spot clearer than its
+   *  own, with placeRings()'s fallbacks; returns the farthest one has to go.
+   *  A ring left on a backdrop's top for want of a clearer spot calls for
+   *  settleDecor(), which moves the backdrop or leaves it out. */
   function keepRingsClear() {
     let far = 0;
     const rings = nodes.filter((n) => n.floating && !n.unplaced);
@@ -1616,14 +1645,13 @@ export function initDiagram(root: HTMLElement) {
         .filter((o) => o !== ring && !o.unplaced)
         .map((o) => ({ x: o.ax, y: o.ay, r: ringRadius(o) }));
       let obstacles = ringObstacles();
-      if (ringClear(ring.x, ring.y, r, obstacles, others, false)) continue;
-      const overTie = ringClear(ring.x, ring.y, r, obstacles, others, true);
+      // The first pass it's clear in where it is, or -1 for none.
+      const now = ringPasses.findIndex((pass) => ringClear(ring.x, ring.y, r, obstacles, others, pass));
+      if (now === 0) continue;
       const from = { x: ring.x, y: ring.y };
       let spot = ringSpot(ring, obstacles, others, from);
-      // Under a tie, it moves only to a spot clear of the ties.
-      if (overTie && spot && ringRoom(spot.x, spot.y, r, obstacles, others, false) < KNOBS.ring.gap) {
-        continue;
-      }
+      // It moves only to a clearer spot than its own.
+      if (now > 0 && (!spot || spot.pass >= now)) continue;
       while (!spot) {
         const spare = spareStray();
         if (!spare) break;
@@ -1640,7 +1668,19 @@ export function initDiagram(root: HTMLElement) {
       far = Math.max(far, Math.hypot(spot.x - from.x, spot.y - from.y));
       anchorAt(ring, spot);
     }
+    if (ringsOnBackdrops()) decorDue = true;
     return far;
+  }
+
+  /** Whether a ring showing lies on a backdrop's top, where it's headed. */
+  function ringsOnBackdrops() {
+    const { gap } = KNOBS.ring;
+    return nodes.some(
+      (n) =>
+        n.floating &&
+        !n.unplaced &&
+        backdropTops.some((b) => boxDistance(n.ax, n.ay, b) - ringRadius(n) < gap - 2),
+    );
   }
 
   /** Sends a stray left on a connector, a marker or the sticker, as a drag
@@ -1760,8 +1800,8 @@ export function initDiagram(root: HTMLElement) {
    * clear, and one moving looks for a spot that moves none after it before
    * taking one that does. A backdrop lies under all of it: it lands anywhere
    * on the canvas clear of the sticker and the other drawings (the ruler
-   * among them), with its top (`KNOBS.backdropTop`) clear of the post-its
-   * and the sketchbook too, and the markers and connectors may lie on it,
+   * among them), with its top (`KNOBS.backdropTop`) clear of the post-its,
+   * the sketchbook and the rings too, and the markers and connectors may lie on it,
    * unless the chain runs up the screen and there's room beside it.
    */
   function settleDecor() {
@@ -1781,6 +1821,7 @@ export function initDiagram(root: HTMLElement) {
     const area = (b: Box) => 4 * b.halfX * b.halfY;
     decorDue = false;
     if (!decor.length) return;
+    backdropTops = [];
     const { gap, edge, tries, coverage } = KNOBS.decor;
     const blocks: Box[] = nodes
       .filter((n) => !n.unplaced)
@@ -1943,16 +1984,22 @@ export function initDiagram(root: HTMLElement) {
       halfY: b.halfY * KNOBS.backdropTop,
     });
 
+    /** The rings showing, where they're headed: a backdrop keeps its top
+     *  off them (KNOBS.ring). */
+    const rings = nodes
+      .filter((n) => n.floating && !n.unplaced)
+      .map((n) => ({ x: n.ax, y: n.ay, r: ringRadius(n) }));
     /** Where a backdrop can go: anywhere it's wholly on the canvas, clear of
-     *  the sticker and the drawings, with its top clear of the pictures,
-     *  whatever else is there. */
+     *  the sticker and the drawings, with its top clear of the pictures and
+     *  the rings, whatever else is there. */
     const underAll = (x: number, y: number, ink: Box) => {
       const top = topOf({ ...ink, x, y });
       return (
         onCanvas(x, y, ink) &&
         (!portrait || apart(x, y, ink, portrait)) &&
         drawn.every((b) => apart(x, y, ink, b)) &&
-        pictures.every((b) => apart(top.x, top.y, top, b))
+        pictures.every((b) => apart(top.x, top.y, top, b)) &&
+        rings.every((o) => boxDistance(o.x, o.y, top) - o.r >= KNOBS.ring.gap)
       );
     };
     /** A chain running up the screen (`KNOBS.backdropBesideChain`), which a
@@ -2048,6 +2095,7 @@ export function initDiagram(root: HTMLElement) {
         if (spot) {
           under.push({ ...ink, ...spot });
           underTops.push(topOf({ ...ink, ...spot }));
+          backdropTops.push(topOf({ ...ink, ...spot }));
         }
         show(d, ink, spot);
         return;

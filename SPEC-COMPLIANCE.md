@@ -86,7 +86,8 @@ Re-evaluate if the site grows to include these:
   browser. Visits are counted by GoatCounter (`src/scripts/count.ts`): it gets the page, the
   referring site's origin (never the page on it), a source or campaign tag (`ref`,
   `utm_source`, `utm_campaign`; no other query parameter), the screen width, and clicks on the
-  email address, outbound links, print, the map's cards and its videos. It sees the browser and the country
+  email address, outbound links, print, the map's cards and its videos, and the
+  browser's reason when a video fails to play. It sees the browser and the country
   from the request and keeps no IP address. Without scripting, a hidden image sends the page
   alone. None of this identifies a person, so no consent banner is needed.
 - **Internationalisation** (hreflang, RTL, language switcher, locale formatting, plural rules):

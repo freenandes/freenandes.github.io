@@ -57,7 +57,7 @@ No secrets are needed.
 - **Mini-map.** About and every case study end with the map's pages in one straight line, the current page filled in. Where the line runs across (windows from 33rem wide), it stays pinned to the bottom of the window, on paper under a rule, until the reader scrolls down to its place above the footer.
 - **Locked case studies.** A case study can be locked: its text is encrypted at build time and decrypted in the reader's browser with a passphrase. None is locked right now.
 - **Fonts.** Atkinson Hyperlegible Next and Mono, served from the site itself, not from Google Fonts.
-- **Privacy and security.** A strict Content Security Policy allows no third-party scripts. The email address is obfuscated, so it never appears in the HTML or the repo. GoatCounter counts visits, in deploy builds only, with no cookie and nothing stored in the browser: the site's own script sends the page, the referring site (never the page on it), a source or campaign tag and the screen width, and counts clicks on contact and outbound links, CV prints and map cards opened ([Track where visits come from](#track-where-visits-come-from)). Without scripting, a hidden image counts the page alone.
+- **Privacy and security.** A strict Content Security Policy allows no third-party scripts. The email address is obfuscated, so it never appears in the HTML or the repo. GoatCounter counts visits, in deploy builds only, with no cookie and nothing stored in the browser: the site's own script sends the page, the referring site (never the page on it), a source or campaign tag and the screen width, and counts clicks on contact and outbound links, CV prints, map cards opened, and the videos opened, played or failing to play ([Track where visits come from](#track-where-visits-come-from)). Without scripting, a hidden image counts the page alone.
 - **Metadata.** Open Graph link previews (one image for every page but the UX audit's, which has its own), JSON-LD, a sitemap dating each page by its last commit, `/robots.txt` and `/llms.txt`.
 - **Old addresses.** Pages that moved still answer at their old addresses ([Old links](#old-links)).
 - **Standards.** Audited against [The Website Specification](https://specification.website); `SPEC-COMPLIANCE.md` lists what's done and what's pending.
@@ -279,6 +279,7 @@ Every other parameter in the address stays on the reader's side. Screen widths s
 | `map/<marker id>` | opens a card on the home map |
 | `<video>/open` | opens a video on the map: `intro/open` the introduction, from the name or the portrait, and `sketchbook/open` the sketchbook's |
 | `<video>/play` | plays it, once per visit to the page |
+| `<video>/error/<kind>` | presses play and the browser can't play it, once per kind per visit: `<kind>` is the browser's reason for refusing to play (`NotAllowedError`, `NotSupportedError`) or `media-<cause>` when the file fails to load or decode (`media-network`, `media-decode`, `media-unsupported`), with the browser's message as the title. The dashboard's browser and system stats for the event tell which devices fail |
 
 A page that doesn't exist is counted at the address that was asked for, with the title "Page not found", so broken links show up by name. All of this is in `src/scripts/count.ts`; the map's cards are counted from `src/scripts/nav-diagram.ts`.
 

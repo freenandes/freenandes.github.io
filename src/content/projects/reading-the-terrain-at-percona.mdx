@@ -43,9 +43,9 @@ import Video from '../../components/Video.astro';
 
 [PMM (Percona Monitoring and Management)](https://github.com/percona/pmm) helps database teams monitor query performance and investigate issues. The Query Analytics screen shows the patterns in executed queries: what was slow, how often it ran, and where the time was being spent.
 
-Beyond that, the interface had its own problems: very dense filters, hard-to-compare timeframes, and a details view that experts found extremely unreliable. One said, “It feels like it’s from the ’90s”, as it looked ugly, was generically hard to learn and use, and occasionally buggy and inconsistent — it didn’t inspire trust.
+Beyond that, the interface had its own problems: very dense filters, hard-to-compare timeframes, and a details view that experts found extremely unreliable. One said, **“It feels like it’s from the ’90s”**, as it looked ugly, was generically hard to learn and use, and occasionally buggy and inconsistent — it didn’t inspire trust.
 
-But during an active incident, query monitoring raises a different question: what is actually going on right now? For enterprise MongoDB teams, it’s a crucial need: performance must be live-monitored, and some operations have to be stopped.
+But during an active incident, query monitoring raises a different question: **what is actually going on right now?** For enterprise MongoDB teams, it’s a crucial need: performance must be live-monitored, and some operations have to be stopped.
 
 The wider redesign started with those issues, but Real-time Analytics was the first piece we decided we could deliver.
 
@@ -64,9 +64,9 @@ The wider redesign started with those issues, but Real-time Analytics was the fi
 
 ## See it through the experts' eyes
 
-To restart the long-standing Query Analytics redesign throughout my years at Percona, I brought together the earlier expert interviews, support-team knowledge, backlog issues, and all the findings from the 2023 wireframe user testing I did. I then mapped what users could see and do, then used workshops and wireframes with internal database experts to test assumptions and uncover technical constraints.
+To restart the long-standing Query Analytics redesign throughout my years at Percona, I brought together the earlier expert interviews, support-team knowledge, backlog issues, and all the findings from the 2023 wireframe user testing I did. I then mapped what users could see and do, then **used workshops and wireframes with internal database experts** to test assumptions and uncover technical constraints.
 
-One of the findings changed how I thought about the interface: database experts consistently ignored the prominent Load metric, focusing instead on query time, changes in it, and also looked at rows examined. Removing that “distraction” that consumed screen space became part of a broader redesign question: what information really helps experts investigate and decide what to inspect next?
+**One of the findings changed how I thought** about the interface: database experts consistently ignored the prominent Load metric, focusing instead on query time, changes in it, and also looked at rows examined. Removing that “distraction” that consumed screen space became part of a broader redesign question: what information really helps experts investigate and decide what to inspect next?
 
 <Gallery
   scale={0.22}
@@ -86,7 +86,7 @@ One of the findings changed how I thought about the interface: database experts 
 
 ## Debating ideas with customers about real environments
 
-With our product manager, we turned repeated issues raised by DBAs, developers, and DevOps into scripts for video demos of the speculative prototypes we have set to produce. We used these as discussion starters in customer calls: first to see whether customers connected with the overall direction and vision, and then to have them talk us through the problems and risks they were facing in the now.
+With our product manager, we turned repeated issues raised by DBAs, developers, and DevOps into scripts for video demos of the **speculative prototypes** we have set to produce. **We used these as discussion starters in customer calls:** first to see whether customers connected with the overall direction and vision, and then to have them talk us through the problems and risks they were facing in the now.
 
 <figure>
   <blockquote>
@@ -95,9 +95,9 @@ With our product manager, we turned repeated issues raised by DBAs, developers, 
   <figcaption>General Manager, Percona</figcaption>
 </figure>
 
-Customers recognized their own pain points being solved quasi-magically in the videos. One even said they "I want this for tomorrow". Their feedback helped us prioritize and rebuild the roadmap. And the enterprise MongoDB teams also confirmed the need to look at live, real-time operations and control when further data collection would occur.
+Customers recognized their own pain points being solved quasi-magically in the videos. One even said they **"I want this for tomorrow".** Their feedback helped us prioritize and rebuild the roadmap. And the enterprise MongoDB teams also confirmed the need to look at live, real-time operations and control when further data collection would occur.
 
-We used the vision demos to work out which problems we wanted to solve, based on the empirical data and metrics we'd collected over the years. The detailed interaction design came later on, as we worked through the scope with customers and technical leads. In one conversation, an enterprise team managing circa 1100 servers reacted to an early real-time query analysis prototype and said: "That looks absolutely fantastic, actually".
+We used the vision demos to work out which problems we wanted to solve, based on the empirical data and metrics we'd collected over the years. The detailed interaction design came later on, as we worked through the scope with customers and technical leads. In one conversation, an enterprise team managing circa 1100 servers reacted to an early real-time query analysis prototype and said: **"That looks absolutely fantastic, actually"**.
 
 <figure>
   <Video src={aiVideo} poster={aiPoster} />
@@ -106,11 +106,11 @@ We used the vision demos to work out which problems we wanted to solve, based on
 
 ## Help users choose intuitively
 
-One customer environment had well over 300 clusters plus standalone services. In that situation alone, considered a medium enterprise environment, starting a real-time investigation meant picking the right services/databases to look at. For real-time collection, we would have to spawn as many agents as the users could select services, meaning a summation toll on performance.
+One customer environment had well over 300 clusters plus standalone services. In that situation alone, considered a medium enterprise environment, starting a real-time investigation meant picking the right services/databases to look at. For real-time collection, we would have to spawn as many agents as the users could select services, **meaning a summation toll on performance**.
 
 I looked at three options for intentionally selecting what to monitor: cascading selection, an initial pick between either clustered and/or individual services, and a searchable tree with multi-select.
 
-There was no clear preference, so I evaluated the options against the task and the cluster-and-node mental model I'd learned from the database experts. I chose the tree-shaped list because it made that relationship clearer and allowed multiple services to be selected at once. Users could search by name, understand the cluster context, and choose the scope of investigation within the form control.
+**There was no clear preference**, so I evaluated the options against the task and the cluster-and-node mental model I'd learned from the database experts. **I chose the tree-shaped list because it made that relationship clearer and allowed multiple services to be selected at once.** Users could search by name, understand the cluster context, and choose the scope of investigation within the form control.
 
 <Gallery
   density={2}
@@ -127,9 +127,9 @@ There was no clear preference, so I evaluated the options against the task and t
 
 ## Real-time viewing vs collecting
 
-In a shared Real-time Analytics investigation session, a fast-refreshing table can update before someone finishes inspecting an operation. I designed refresh intervals of 1–5 seconds, with pause, resume, and manual refresh controls. Pausing freezes only that user’s view, but colleagues can keep watching or pause independently, while the agent continues collecting data. The prototype also explored pausing live data fetching on mouse hover for a practical, fast reaction to something spotted on screen.
+In a shared Real-time Analytics investigation session, a **fast-refreshing table** can update before someone else, somewhere, finishes inspecting an operation. I designed refresh intervals of 1–5 seconds, with **pause, resume, and manual refresh controls**. Pausing freezes only that user’s view, but colleagues can keep watching or pause independently, while the agent continues collecting data. The prototype also explored pausing live data fetching on mouse hover for a practical, fast reaction to something spotted on screen.
 
-Starting or stopping collection is a separate, deliberate action on the session-management screen. It starts or terminates the agent for a service/database. Stopping it ends the live data session for everyone. Keeping this control separate from personal view pause/resume helps prevent accidental interruption under pressure — a tradeoff shaped by back-end limitations that engineering had to reach consensus on.
+Starting or stopping collection is a separate, deliberate action on the session-management screen. It starts or terminates the agent for a service/database. **Stopping it ends the live data session for everyone. Keeping this control separate from personal view pause/resume helps prevent accidental interruption under pressure** — a tradeoff shaped by back-end limitations that engineering had to reach consensus on.
 
 <figure>
   <Video src={realTimeVideo} poster={realTimePoster} />
@@ -138,7 +138,7 @@ Starting or stopping collection is a separate, deliberate action on the session-
 
 ## Leveraging domain expertise to shape the experience
 
-I first explored combining historical data collection (i.e., queries that already executed) and real-time analysis in one single view, with the time picker switching between a selected period and the "now." But the two modes serve different jobs, in reality: reviewing completed queries and monitoring real-time operations. In conversation with the experts, they confirmed the need for different experiences and different user interfaces.
+**I first explored combining historical data collection** (i.e., queries that already executed) **and real-time** analysis in one single view, with the time picker switching between a selected period and the "now." But the two modes serve different jobs, in reality: reviewing completed queries and monitoring real-time operations. **In conversation with the experts, they confirmed the need for different experiences and different user interfaces.**
 
 In theory, it looked like a good idea, with a lot of affinity for merging two types of query analysis. But only when we understand the users and the technicalities of their daily operations can we understand how they need each solution in different scenarios, with their own context and urgency.
 
@@ -161,7 +161,7 @@ In theory, it looked like a good idea, with a lot of affinity for merging two ty
 
 We chose separate tabs for the first release as a tryout. This kept the work focused and deliverable on a tight timeline using the [Peak UI design system](https://github.com/percona/peak-ui), while giving us a chance to study the real-time workflow before readjusting it and returning to the more extensive work on the classic Query Analytics redesign.
 
-With technical leads and engineers, I used the first Real-time Analytics prototypes to fine-tune the workflow: start collection, inspect operations and raw data, then stop individual sessions or all sessions.
+With technical leads and engineers, **I used the first Real-time Analytics prototypes to fine-tune the workflow:** start collection, inspect operations and raw data, then stop individual sessions or all sessions.
 
 <figure>
   <Video src={sessionsVideo} poster={sessionsPoster} />
@@ -170,15 +170,15 @@ With technical leads and engineers, I used the first Real-time Analytics prototy
 
 ## Iterative development through solid foundations
 
-Real-time Analytics first shipped in PMM 3.7, but it drifted from the planned design, so I went hands-on to commit fixes to the production code as well. CSV export followed in PMM 3.9, giving teams a way to preserve snapshots of operations that might disappear from the real-time view, and included all my quality-of-life changes and consistency rectifications.
+Real-time Analytics first **shipped** in PMM 3.7, **but it drifted** from the planned design, **so I went hands-on to commit fixes to the production code as well**. CSV export followed in PMM 3.9, giving teams a way to preserve snapshots of operations that might disappear from the real-time view, and included all my quality-of-life changes and consistency rectifications.
 
 After release, and with more rounds of customer feedback, they then asked for other bits of PMM to work the same way and be just as user-friendly as Real-time Analytics. This qualitative input helped us collect more ideas and plan the next iteration of Query Analytics.
 
-Because the foundational UI and UX of both features were based on the Peak UI design system, they were more malleable, easier to absorb ideas into, and easier to apply consistency across. Engineers could “vibe-code” new functionality onto both features, and I, as a designer, could review, tweak, and fix things hands-on in the same codebase and before the next release.
+Because the foundational UI and UX of both **features were based on the Peak UI design system, they were more malleable**, easier to absorb ideas into, and easier to apply consistency across. Engineers could “vibe-code” new functionality onto both features, and **I, as a designer, could review, tweak, and fix things hands-on** in the same codebase and before the next release.
 
 ## A strong direction for Query Analytics
 
-Real-time Analytics shipped first, but the research also helped shape and redesign the classic Query Analytics. These were proposed directions, not shipped features.
+Real-time Analytics shipped first, but the **research also helped shape and redesign the classic Query Analytics**. These were proposed directions, not shipped features.
 
 The concepts shown here explore structured, searchable filters for large mixed-database fleets, a customizable overview, and an expandable details panel that keeps query investigations in context. Shareable URLs would let enterprise teams focus on relevant services and hand an investigation to a colleague.
 
@@ -206,10 +206,10 @@ The concepts shown here explore structured, searchable filters for large mixed-d
 
 ## Looking back
 
-The most challenging aspect of these projects was translating technical knowledge into decisions. Choosing the right patterns for common day-to-day actions, like selecting services, refreshing or stopping data collection, inspecting finer data, and controlling sessions for performance, etc. But there are many more simple operations in the large, complex area of database fleet “herding”, where performance issues abound and troubleshooting is always painful because it’s often under high pressure.
+The most challenging aspect of these projects was **translating technical knowledge into product decisions**. Choosing the right patterns for common day-to-day actions, like selecting services, refreshing or stopping data collection, inspecting finer data, and controlling sessions for performance, etc. But there are many more simple operations in the large, complex area of database fleet “herding”, where performance issues abound and troubleshooting is always painful because it’s often under high pressure.
 
-This wouldn’t be possible without relying on our customer and technical user base. Closing this knowledge gap meant talking to them and learning their approach to problem-solving in their own area. It helped me understand how they see these tools fitting their work processes and preferences, but also the pain of getting to a root cause or pulling out an all-round fix for every issue that arose.
+This wouldn’t be possible without **relying on our customer and technical user base**. Closing this knowledge gap meant talking to them and **learning their approach** to problem-solving in their own area. It helped me understand how they see these tools fitting their work processes and preferences, but also the pain of getting to a root cause or pulling out an all-round fix for every issue that arose.
 
-This transferred knowledge gave me the edge and the instinct to choose the right patterns for the right workflows when designing interfaces and human relationships to return to, to request feedback. Curiously, I found that enterprise customers love to contribute and help shape the tools they already use — we just have to ask the right questions in the right context.
+This transferred knowledge gave me the edge and the instinct to choose the right patterns for the right workflows when designing interfaces **and human relationships to return to, to request feedback**. Curiously, I found that enterprise customers love to contribute and help shape the tools they already use — we just have to **ask the right questions in the right context**.
 
 I'd also use the same kind of speculative vision scenarios with customers again. With AI, creating these speculative scenarios is now cheaper than ever. And they're a way of taking a somewhat abstract product direction, getting a pulse on the users' feelings, deconstructing it, and then getting into a real discussion about the actual needs and constraints we oughta work on. Furthermore, inside the team, we all get excited and motivated to go further and plan for ambitious results if we pursue something grand like that.

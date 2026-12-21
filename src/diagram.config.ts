@@ -160,11 +160,33 @@ export const diagramNodes: DiagramEntry[] = [
   {
     // Left out of diagramChain, so it lands on its own wherever the chain
     // and the portrait leave room, and hides where they leave none. A side
-    // project of my own, so it's tied to my name.
+    // project of my own, so it's tied to my name. The first side project:
+    // the others land only once it has, and give way where there's no room.
+    id: 'amainar',
+    label: 'Amainar',
+    tiedTo: 'pedro',
+    kind: 'side',
+    shape: 'hexagon',
+    tagline: 'Amainar',
+    lines: [
+      'Open-source side project: a macOS menu bar app, built in Swift, that shows all your open windows at once, so you can take a break and pick up where you left off.',
+    ],
+    links: [
+      { label: 'GitHub', href: 'https://github.com/freenandes/amainar/', external: true },
+    ],
+    preview:
+      'Amainar’s sailboat icon and the line Take a moment. Breathe., above a laptop showing its view of 13 windows you were working in, sorted by last used: a card for each with a thumbnail, the app, the window’s title and its minutes of focus, such as Firefox on the Amainar repository for 15 minutes, with the last window on each desktop at full strength and the rest dimmed.',
+    portrait: { x: 0.78, y: 0.52 },
+    landscape: { x: 0.36, y: 0.74 },
+  },
+  {
+    // The second side project: it lands only once Amainar has, and gives way
+    // where there's no room for both.
     id: 'actuallyexplain',
     label: 'actuallyEXPLAIN',
     narrowLabel: 'actually\nEXPLAIN',
     tiedTo: 'pedro',
+    optional: true,
     fullName: 'actuallyEXPLAIN',
     kind: 'side',
     shape: 'hexagon',
@@ -182,8 +204,8 @@ export const diagramNodes: DiagramEntry[] = [
     landscape: { x: 0.84, y: 0.8 },
   },
   {
-    // A second side project, after actuallyEXPLAIN: it lands only once that
-    // one has, and gives way where there's no room for both.
+    // The third side project: it lands only once both before it have, and
+    // gives way where there's no room for all three.
     id: 'tree-test',
     label: 'Tree Test',
     narrowLabel: 'Tree\nTest',
@@ -205,8 +227,8 @@ export const diagramNodes: DiagramEntry[] = [
     landscape: { x: 0.2, y: 0.2 },
   },
   {
-    // The third side project, the least important: it lands only once both
-    // before it have, and is the first to give way where there's no room.
+    // The fourth side project, the least important: it lands only once every
+    // one before it has, and is the first to give way where there's no room.
     id: 'db-kind-rewind',
     label: 'db kind rewind',
     narrowLabel: 'db kind\nrewind',

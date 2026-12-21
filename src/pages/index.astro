@@ -1606,7 +1606,8 @@ const fallbackLinks = [
     --arrive: 0 var(--shift);
   }
 
-  /* The preview heads a popup card, edge to edge, and only there. */
+  /* The preview heads a popup card, edge to edge, and only there. A hairline
+     under it keeps a screen with white edges from running into the card. */
 
   .panel > img {
     display: none;
@@ -1614,6 +1615,7 @@ const fallbackLinks = [
     max-width: none;
     height: auto;
     margin: calc(-1 * var(--pad-y)) calc(-1 * var(--pad-x)) var(--pad-y);
+    border-block-end: 1px solid var(--line);
     border-radius: var(--radius-md) var(--radius-md) 0 0;
   }
 
